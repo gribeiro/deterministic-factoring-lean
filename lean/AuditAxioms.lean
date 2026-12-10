@@ -10,6 +10,8 @@ import MaskOptimality
 #print axioms DeterministicFactoring.exact_d_class_multiplicity
 #print axioms DeterministicFactoring.slab_trace_width_bound
 #print axioms DeterministicFactoring.nonzero_a_above_threshold
+#print axioms DeterministicFactoring.translated_start_representation
+#print axioms DeterministicFactoring.exact_trace_unique_root
 #print axioms DeterministicFactoring.quadratic_char_shift_sum
 #print axioms DeterministicFactoring.one_translation_union_lower_bound
 #print axioms DeterministicFactoring.entropy_tradeoff_le
@@ -19,3 +21,4 @@ import MaskOptimality
 #print axioms DeterministicFactoring.transition_union_beats_signed
 #print axioms DeterministicFactoring.all_input_doubles_stanica
 #print axioms DeterministicFactoring.ordinary_exceeds_four_point_two_stanica
+#print axioms DeterministicFactoring.balanced_band_exponent_gap

@@ -10,11 +10,11 @@ This repository contains the LaTeX manuscript, compiled PDF, and Lean 4 (`v4.35.
   - **Theorem 1:** Unconditional deterministic factorization of all $N \ge 2$ in bit complexity $N^{1/5}\exp\bigl(-(\frac{\ln(4/3)}{25} + o(1))\frac{\ln N}{\ln\ln N}\bigr)$ (strictly doubling Stănică's Nov 2026 secondary constant $\frac{\ln(4/3)}{50}$).
   - **Theorem 2:** Binary covering-code batching for ordinary/balanced factors in $N^{1/5}\exp\bigl(-(\frac{2\ln(1+2^{-3/2})}{25} + o(1))\frac{\ln N}{\ln\ln N}\bigr)$ ($> 4.2\times$ Stănică's constant) and $O(N^{1/6})$ divisor detection for semiprime inputs in balanced lower-half bands up to relative width $N^{-1/18}\exp(\kappa \ln N / \ln\ln N)$ for $\kappa < \frac{1}{9}\ln(1+2^{-3/2})$.
   - **Theorem 3:** Exact tightness of the one-translation union-mask bound $\prod u_i$ and boundary optimality over intermediate local mask densities $\rho \in [1/2, 3/4]$.
-- `lean/FactoringCore.lean` — Machine-checked proofs of automatic semiprime reduction, Abelian $\operatorname{lcm}$-order combination, coprime-wheel projected order, Fermat trace congruence, quadratic-image expansion mod $m^2 l$, exact-$d$ CRT class multiplicity, and slab trace width / $a \neq 0$ threshold.
-- `lean/MaskOptimality.lean` — Machine-checked proofs of the quadratic character shift sum, one-translation union-mask lower bound, Gibbs entropy tradeoff, intermediate mask-density boundary optimality, and sharp constant comparisons.
-- `lean/AuditAxioms.lean` — `#print axioms` audit across all 18 main declarations confirming zero `sorryAx` and zero custom axioms.
+- `lean/FactoringCore.lean` — Machine-checked proofs of automatic semiprime reduction, Abelian $\operatorname{lcm}$-order combination, coprime-wheel projected order, Fermat trace congruence, quadratic-image expansion mod $m^2 l$, exact-$d$ CRT class multiplicity, slab trace width / $a \neq 0$ threshold, translated integer-start representation, and exact-trace collision uniqueness.
+- `lean/MaskOptimality.lean` — Machine-checked proofs of the quadratic character shift sum, one-translation union-mask lower bound, Gibbs entropy tradeoff, intermediate mask-density boundary optimality, sharp constant comparisons, and balanced-band exponent gaps.
+- `lean/AuditAxioms.lean` — `#print axioms` audit across all 21 main declarations confirming zero `sorryAx` and zero custom axioms.
 
-The Lean audit covers the listed lemmas and constant comparisons. The manuscript supplies the sum over lattice normals, exact-trace collision argument, translated integer starts, band-specific wheel construction, and end-to-end bit-complexity proofs. The band decision may recover a factor internally.
+The Lean audit covers the listed lemmas, translated-start representation, exact-trace root uniqueness, and constant/exponent comparisons. The manuscript supplies the sum over lattice normals, end-to-end collision algorithm, band-specific wheel construction, and bit-complexity proofs. The band decision may recover a factor internally.
 
 ## Building & Verifying in Lean 4
 

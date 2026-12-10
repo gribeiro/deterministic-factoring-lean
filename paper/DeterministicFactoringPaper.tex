@@ -39,7 +39,7 @@ Building on the exponent-$1/5$ deterministic integer factorization framework of 
     N^{1/5}\exp\!\left(-\left(\frac{\ln(4/3)}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right),
   \]
   strictly doubling the secondary exponential constant of St\u{a}nic\u{a}. The improvement arises from (i) an automatic reduction of general composite inputs to distinct odd semiprimes after Pollard--Strassen prefix screening through $X = N^{2/5}E^{-2/5}$, (ii) deterministic construction of a single large-order scalar base across six pairwise coprime wheels via Abelian order combination, (iii) an unconditional exact-$d$ multiplicity bound counting exceptional lattice normals across each slab without equidistribution hypotheses, and (iv) block-factored exceptional cover preprocessing in $\exp(o(r))$ time.
-  \item \textbf{Binary Covering-Code Batching for Balanced Factors (Theorem~\ref{thm:balanced}):} For integers whose smallest prime factor lies above the ordinary lattice threshold $2\sqrt{N/z_{\mathrm{signed}}}$ (in particular balanced semiprimes $p \ge c_1\sqrt{N}$), partitioning quadratic-image sign vectors via polynomial-setup block Hamming covering codes of relative radius $\delta^* = (1 + 2^{3/2})^{-1}$ improves the deterministic bit complexity to
+  \item \textbf{Binary Covering-Code Batching for Balanced Factors (Theorem~\ref{thm:balanced}):} For every composite integer $N \ge 2$ whose smallest prime factor lies above the ordinary lattice threshold $2\sqrt{N/z_{\mathrm{signed}}}$ (in particular balanced semiprimes $p \ge c_1\sqrt{N}$), partitioning quadratic-image sign vectors via polynomial-setup block Hamming covering codes of relative radius $\delta^* = (1 + 2^{3/2})^{-1}$ improves the deterministic bit complexity to
   \[
     N^{1/5}\exp\!\left(-\left(\frac{2\ln(1+2^{-3/2})}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right),
   \]
@@ -161,7 +161,7 @@ Build the monic baby polynomial $F(T) = \prod_{j\in\mathcal{J}} (T - \alpha^j) \
   \item If $d_i = N$, look up $v_i$ in the sorted table of $\{(\alpha^j \bmod N, j)\}$:
   \begin{itemize}
     \item If $v_i \notin \{\alpha^j \bmod N\}$, then $v_i \equiv \alpha^{j_1} \pmod p$ and $v_i \equiv \alpha^{j_2} \pmod q$ with $j_1 \neq j_2$. A single binary search on $\mathcal{J}$ in $O(B\poly(S))$ time splits $N$ and halts immediately.
-    \item If $v_i = \alpha^j \bmod N$, then by Step~1, $j$ is the \emph{unique} index in $\mathcal{J}$ matching $v_i$ modulo $p$. Reconstruct $s = \mathrm{start}_i + m^2 j$ and solve $b_i X^2 - s X + a_i N = 0$ over $\Z$ in $\poly(S)$ time, using the linear or constant equation if the degree drops. The polynomial cannot vanish identically since $(a_i,b_i)\ne(0,0)$. Test every integer root $d$ for $1<d<N$ and $d\mid N$; output any passing root. If no root passes, this row has no represented exact trace. Indeed such a trace at either prime divisor would give a modular match there by Fermat, hence the same unique index $j$ by Step~1, and that divisor would be a root.
+    \item If $v_i = \alpha^j \bmod N$, then by Step~1, $j$ is the \emph{unique} index in $\mathcal{J}$ matching $v_i$ modulo $p$. Reconstruct $s = \mathrm{start}_i + m^2 j$ and solve $b_i X^2 - s X + a_i N = 0$ over $\Z$ in $\poly(S)$ time, using the linear or constant equation if the degree drops. The polynomial cannot vanish identically since $(a_i,b_i)\ne(0,0)$. Test every integer root $d$ for $1<d<N$ and $d\mid N$; output any passing root. If no root passes, this row has no represented exact trace. Indeed such a trace at either prime divisor would give a modular match there by Fermat, hence the same unique index $j$ by Step~1, and that divisor would be a root (Lean: \texttt{exact\_\allowbreak{}trace\_\allowbreak{}unique\_\allowbreak{}root}).
   \end{itemize}
 \end{itemize}
 Binary search occurs at most once (it always halts with a factor), and each giant incurs at most one $\poly(S)$ quadratic check, giving total deterministic time $O((B+G)\poly(S))$.
@@ -195,7 +195,7 @@ For each $l\mid m$, compute $F(t)$ modulo $m^2l$ using a modular inverse.
 The difference from $s_0$ is divisible by $m^2$ in this ring, so its quotient defines a unique constant modulo $l$.
 Adding this constant to the polynomial in Lemma~\ref{lem:quad-exp} gives the local image of $k$.
 For each translation prescribed by the chosen mask cover, let $c_l$ be its additive shift into the local baby mask, including the completed-square offset. Combine these shifts by CRT to obtain $0\le c<m$ and emit the row with $\mathrm{start}=s_0-m^2c$.
-For every genuine trace at least one emitted row then has $j=k+c$ in the product mask, $0\le j<K+m$, and $\mathrm{start}+m^2j=s_0+m^2k$.
+For every genuine trace at least one emitted row then has $j=k+c$ in the product mask, $0\le j<K+m$, and $\mathrm{start}+m^2j=s_0+m^2k$ (Lean: \texttt{translated\_\allowbreak{}start\_\allowbreak{}representation}).
 Thus one may take $K_{\max}=K+m$ for all rows sharing this wheel. To generate the shared baby indices, enumerate the tuples of allowed local residues, combine each by CRT and emit its lifts in $[0,K_{\max})$.
 For a mask of density $\Delta$, at most $\Delta m\lceil K_{\max}/m\rceil$ lifts are visited, with polynomial overhead per tuple or lift. All starts and powers, including negative exponents of units, have polynomial bit cost per row.
 
@@ -304,7 +304,7 @@ By Lemma~\ref{lem:slab-rows}(2), the rare classes with $\omega(d) \ge r/\sqrt{\l
 \begin{theorem}[Covering-Code Batching for Balanced / Ordinary Factors]\label{thm:balanced}
 Let $\delta^* := (1 + 2^{3/2})^{-1} \approx 0.261204$ and $\gamma^* := \frac{2}{5}\ln(1 + 2^{-3/2}) \approx 0.121093$.
 \begin{enumerate}
-  \item Set $z_{\mathrm{signed}} := N^{1/5}\exp(-\frac{2}{5}(H(\delta^*) + \delta^*\ln 2)R)$ and wheel cap $z_{\mathrm{signed}} 2^{-5R}$. Every integer $N = pq$ with $p \ge 2\sqrt{N/z_{\mathrm{signed}}}$ (in particular every balanced semiprime $p \ge c_1\sqrt{N}$) is factored deterministically in bit complexity
+  \item Set $z_{\mathrm{signed}} := N^{1/5}\exp(-\frac{2}{5}(H(\delta^*) + \delta^*\ln 2)R)$ and wheel cap $z_{\mathrm{signed}} 2^{-5R}$. Every composite integer $N \ge 2$ whose smallest prime factor satisfies $p \ge 2\sqrt{N/z_{\mathrm{signed}}}$ (in particular every balanced semiprime $p \ge c_1\sqrt{N}$) is factored deterministically in bit complexity
   \[
     N^{1/5}\exp\!\left(-\left(\frac{2\ln(1+2^{-3/2})}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right).
   \]
@@ -314,7 +314,7 @@ Let $\delta^* := (1 + 2^{3/2})^{-1} \approx 0.261204$ and $\gamma^* := \frac{2}{
 \end{theorem}
 
 \begin{proof}
-For (1), the signed wheel cap and prime-product rounding give $m/\sqrt{z_{\mathrm{signed}}}=N^{1/10+o(1)}$ and $r=(1+o(1))R$. At a possible equality in the ordinary threshold, test the single endpoint separately by division. With $m_0=\lceil z_{\mathrm{signed}}/m\rceil$, balancing $G_{\mathrm{tot}} = z\exp(\delta\ln(2)R + o(R))$ against $B_{\mathrm{tot}} = (\sqrt{N}/z^{3/2})\exp(-H(\delta)R + o(R))$ gives $z^{5/2} = \sqrt{N}\exp(-(H(\delta) + \delta\ln 2)R)$ and common cost
+For (1), first test for squares via integer square root and test candidate wheel and base primes for coprimality with $N$ in $\poly(S)$ time (any hit factors $N$ immediately). At a possible equality $p = 2\sqrt{N/z_{\mathrm{signed}}}$, test the single integer endpoint by division. Since $(2\sqrt{N/z_{\mathrm{signed}}})^3 = 8 N^{6/5}\exp(O(R)) > N$ for all sufficiently large $N$, Lemma~\ref{lem:semiprime} automatically implies that any remaining composite $N$ is a distinct odd semiprime $N = pq$ with $2\sqrt{N/z_{\mathrm{signed}}} < p < \sqrt{N} < q$. The signed wheel cap and prime-product rounding give $m/\sqrt{z_{\mathrm{signed}}}=N^{1/10+o(1)}$ and $r=(1+o(1))R$. With $m_0=\lceil z_{\mathrm{signed}}/m\rceil$, balancing $G_{\mathrm{tot}} = z\exp(\delta\ln(2)R + o(R))$ against $B_{\mathrm{tot}} = (\sqrt{N}/z^{3/2})\exp(-H(\delta)R + o(R))$ at $z = z_{\mathrm{signed}}$ gives $z^{5/2} = \sqrt{N}\exp(-(H(\delta) + \delta\ln 2)R)$ and common cost
 \[
   N^{1/5}\exp\!\left(-\left(\frac{2}{5}H(\delta) - \frac{3}{5}\delta\ln 2\right)R + o(R)\right).
 \]
@@ -328,7 +328,7 @@ Put $h=\max(N^{-1/16},\min(1,W/L))$, $T_0=N^{1/5}h^{3/5}$, $R_0=\ln(T_0)/\ln S$,
  M_{\rm cap}=hz\,2^{-5R_0},\qquad m_0=\lceil z/m\rceil .
 \]
 Here $hz=T_0\exp(-2D_\delta R_0/5)$, so the cap is at most $N^{1/5}$ and its logarithm is $\ln T_0+O(R_0)$. Each of the six wheels therefore has $r=R_0+o(R_0)$ primes and $M_{\rm cap}/(10S)\le m\le M_{\rm cap}$.
-Uniformly for $h\ge N^{-1/16}$,
+Uniformly for $h\ge N^{-1/16}$ (Lean: \texttt{balanced\_\allowbreak{}band\_\allowbreak{}exponent\_\allowbreak{}gap}),
 \[
  m/\sqrt z=N^{1/10}h^{4/5}\exp(-O(R_0))\ge N^{1/20-o(1)} .
 \]
@@ -425,13 +425,16 @@ Lemma~\ref{lem:quad-exp} (Quadratic expansion mod $m^2l$) & \texttt{FactoringCor
 Theorem~\ref{thm:exact-d} (Exact-$d$ CRT multiplicity) & \texttt{FactoringCore.lean} & \texttt{exact\_\allowbreak{}d\_\allowbreak{}class\_\allowbreak{}multiplicity} \\
 Lemma~\ref{lem:slab} (Slab width \& $a \neq 0$) & \texttt{FactoringCore.lean} & \texttt{slab\_\allowbreak{}trace\_\allowbreak{}width\_\allowbreak{}bound}, \\
  & & \texttt{nonzero\_\allowbreak{}a\_\allowbreak{}above\_\allowbreak{}threshold} \\
+Section~\ref{sec:exact-d} (Shifted integer starts) & \texttt{FactoringCore.lean} & \texttt{translated\_\allowbreak{}start\_\allowbreak{}representation} \\
+Proposition~\ref{prop:collision} (Exact-trace root) & \texttt{FactoringCore.lean} & \texttt{exact\_\allowbreak{}trace\_\allowbreak{}unique\_\allowbreak{}root} \\
 Lemma~\ref{lem:char-sum} (Character shift sum) & \texttt{MaskOptimality.lean} & \texttt{quadratic\_\allowbreak{}char\_\allowbreak{}shift\_\allowbreak{}sum} \\
 Theorem~\ref{thm:barriers}(1) (One-translation bound) & \texttt{MaskOptimality.lean} & \texttt{one\_\allowbreak{}translation\_\allowbreak{}union\_\allowbreak{}lower\_\allowbreak{}bound} \\
 Lemma~\ref{lem:gibbs} (Gibbs entropy optimum) & \texttt{MaskOptimality.lean} & \texttt{entropy\_\allowbreak{}tradeoff\_\allowbreak{}le}, \\
  & & \texttt{entropy\_\allowbreak{}tradeoff\_\allowbreak{}eq} \\
 Theorem~\ref{thm:barriers}(2) (Density boundary) & \texttt{MaskOptimality.lean} & \texttt{intermediate\_\allowbreak{}density\_\allowbreak{}boundary} \\
-Theorems~\ref{thm:main-all} \& \ref{thm:balanced} (Constants) & \texttt{MaskOptimality.lean} & \texttt{all\_\allowbreak{}input\_\allowbreak{}doubles\_\allowbreak{}stanica}, \\
- & & \texttt{ordinary\_\allowbreak{}exceeds\_\allowbreak{}four\_\allowbreak{}point\_\allowbreak{}two\_\allowbreak{}stanica} \\
+Theorems~\ref{thm:main-all} \& \ref{thm:balanced} (Constants \& band gap) & \texttt{MaskOptimality.lean} & \texttt{all\_\allowbreak{}input\_\allowbreak{}doubles\_\allowbreak{}stanica}, \\
+ & & \texttt{ordinary\_\allowbreak{}exceeds\_\allowbreak{}four\_\allowbreak{}point\_\allowbreak{}two\_\allowbreak{}stanica}, \\
+ & & \texttt{balanced\_\allowbreak{}band\_\allowbreak{}exponent\_\allowbreak{}gap} \\
 \bottomrule
 \end{tabular}
 \caption{Summary of machine-checked Lean~4 declarations (Lean \texttt{v4.35.0} + Mathlib, zero \texttt{sorry}).}

@@ -563,4 +563,79 @@ theorem nonzero_a_above_threshold {N x m m₀ z b : ℝ}
     exact mul_le_mul_of_nonneg_right hb_ge (sq_nonneg x)
   exact lt_of_lt_of_le h3 h4
 
+/-! ## Section 5: Translated Integer Starts and Exact-Trace Collision Soundness -/
+
+/-- Exact integer-start and shifted-index representation:
+given `m ≥ 1`, an integer trace `s ∈ [D, D']` congruent to `v` modulo `m^2`, set
+`s₀ = D - ((D - v) % m^2)`. Then `s = s₀ + m^2 * k` for a unique integer `k` with
+`0 ≤ k ≤ (D' - s₀) / m^2`, and for any shift `0 ≤ c < m` and uniform bound `K > k`,
+setting `start = s₀ - m^2 * c` and `j = k + c` satisfies `start + m^2 * j = s`
+and `0 ≤ j < K + m`. -/
+theorem translated_start_representation {m D D' v s c K : ℤ}
+    (hm : 1 ≤ m) (hDs : D ≤ s) (hsD' : s ≤ D') (hdvd : m ^ 2 ∣ (s - v))
+    (hc0 : 0 ≤ c) (hcm : c < m) :
+    let m2 : ℤ := m ^ 2
+    let s₀ : ℤ := D - (D - v) % m2
+    s₀ ≤ D ∧ D < s₀ + m2 ∧ m2 ∣ (s - s₀) ∧
+    ∃ k : ℤ,
+      s = s₀ + m2 * k ∧
+      0 ≤ k ∧
+      k ≤ (D' - s₀) / m2 ∧
+      (∀ k' : ℤ, s = s₀ + m2 * k' → k' = k) ∧
+      (k < K →
+        let start := s₀ - m2 * c
+        let j := k + c
+        start + m2 * j = s ∧ 0 ≤ j ∧ j < K + m) := by
+  have hm2_pos : (0 : ℤ) < m ^ 2 := by nlinarith
+  have hmod0 : 0 ≤ (D - v) % m ^ 2 := Int.emod_nonneg (D - v) hm2_pos.ne'
+  have hmod1 : (D - v) % m ^ 2 < m ^ 2 := Int.emod_lt_of_pos (D - v) hm2_pos
+  have hs0_le : D - (D - v) % m ^ 2 ≤ D := by linarith
+  have hD_lt : D < D - (D - v) % m ^ 2 + m ^ 2 := by linarith
+  have hs0_dvd : m ^ 2 ∣ (D - (D - v) % m ^ 2 - v) := by
+    have hdiv : (D - v) % m ^ 2 + m ^ 2 * ((D - v) / m ^ 2) = D - v :=
+      Int.emod_add_mul_ediv (D - v) (m ^ 2)
+    refine ⟨(D - v) / m ^ 2, ?_⟩
+    linarith
+  have hs_sub_s0 : m ^ 2 ∣ (s - (D - (D - v) % m ^ 2)) := by
+    have : s - (D - (D - v) % m ^ 2) = (s - v) - (D - (D - v) % m ^ 2 - v) := by ring
+    rw [this]
+    exact dvd_sub hdvd hs0_dvd
+  refine ⟨hs0_le, hD_lt, hs_sub_s0, ?_⟩
+  rcases hs_sub_s0 with ⟨k, hk⟩
+  have hs_eq : s = (D - (D - v) % m ^ 2) + m ^ 2 * k := by linarith
+  have hk0 : 0 ≤ k := by nlinarith
+  have hk_le : k ≤ (D' - (D - (D - v) % m ^ 2)) / m ^ 2 := by
+    rw [Int.le_ediv_iff_mul_le hm2_pos]
+    nlinarith
+  refine ⟨k, hs_eq, hk0, hk_le, ?_, ?_⟩
+  · intro k' hk'
+    have : m ^ 2 * k' = m ^ 2 * k := by linarith
+    exact mul_left_cancel₀ hm2_pos.ne' this
+  · intro hkK
+    refine ⟨?_, by linarith, by linarith⟩
+    linarith
+
+/-- Soundness of exact-trace elimination at a whole-modulus match:
+let `p` be a prime divisor of `N = p * q`, let `g ∈ (ZMod p)ˣ`, `α = g^(m^2)`, and
+`v = g^(a*N + b - start)`. If `α` is injective on `J` modulo `p`, `v = α^j` for `j ∈ J`,
+and `a*q + b*p = start + m^2 * j'` for some `j' ∈ J`, then `j' = j` and `p` is an exact
+integer root of `b * X^2 - (start + m^2 * j) * X + a * N = 0`. -/
+theorem exact_trace_unique_root {p : ℕ} [Fact p.Prime] {q m a b start j j' : ℤ}
+    {J : Set ℤ} (hj : j ∈ J) (hj' : j' ∈ J)
+    (g : (ZMod p)ˣ)
+    (hinj : ∀ x ∈ J, ∀ y ∈ J, (g ^ (m ^ 2)) ^ x = (g ^ (m ^ 2)) ^ y → x = y)
+    (hmatch : g ^ (a * ((p : ℤ) * q) + b - start) = (g ^ (m ^ 2)) ^ j)
+    (htrace : a * q + b * (p : ℤ) = start + m ^ 2 * j') :
+    j' = j ∧ b * (p : ℤ) ^ 2 - (start + m ^ 2 * j) * (p : ℤ) + a * ((p : ℤ) * q) = 0 := by
+  have hfermat : g ^ (a * q + b * (p : ℤ)) = g ^ (a * ((p : ℤ) * q) + b) :=
+    fermat_trace_zpow_eq q a b g
+  have hpow_j' : g ^ (a * ((p : ℤ) * q) + b - start) = (g ^ (m ^ 2)) ^ j' := by
+    rw [sub_eq_add_neg, zpow_add, ← hfermat, ← zpow_add, ← sub_eq_add_neg]
+    have hexp : a * q + b * (p : ℤ) - start = m ^ 2 * j' := by linarith
+    rw [hexp, zpow_mul]
+  have hjj : j' = j := hinj j' hj' j hj (hpow_j'.symm.trans hmatch)
+  refine ⟨hjj, ?_⟩
+  rw [hjj] at htrace
+  nlinarith
+
 end DeterministicFactoring

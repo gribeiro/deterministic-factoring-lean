@@ -582,4 +582,29 @@ theorem ordinary_exceeds_four_point_two_stanica :
   push_cast at hlog
   linarith
 
+/-- Balanced-band exponent checks for Theorem 6.1(2):
+for `N ≥ 1` and `h ≥ N^(-1/16)`, we have `N^(1/10) * h^(4/5) ≥ N^(1/20)`
+(establishing the fixed-power gap `m / √z ≥ N^(1/20 - o(1))`), and at the sixth-root
+threshold `h = N^(-1/18)`, `N^(1/5) * h^(3/5) = N^(1/6)`. -/
+theorem balanced_band_exponent_gap {N h : ℝ} (hN : 1 ≤ N)
+    (hh : N ^ (-(1 / 16 : ℝ)) ≤ h) :
+    N ^ (1 / 20 : ℝ) ≤ N ^ (1 / 10 : ℝ) * h ^ (4 / 5 : ℝ) ∧
+    N ^ (1 / 5 : ℝ) * (N ^ (-(1 / 18 : ℝ))) ^ (3 / 5 : ℝ) = N ^ (1 / 6 : ℝ) := by
+  have hN0 : 0 < N := by linarith
+  have hh0 : 0 ≤ N ^ (-(1 / 16 : ℝ)) := (Real.rpow_pos_of_pos hN0 _).le
+  constructor
+  · have hpow : (N ^ (-(1 / 16 : ℝ))) ^ (4 / 5 : ℝ) ≤ h ^ (4 / 5 : ℝ) :=
+      Real.rpow_le_rpow hh0 hh (by norm_num)
+    have hmul : N ^ (1 / 10 : ℝ) * (N ^ (-(1 / 16 : ℝ))) ^ (4 / 5 : ℝ)
+        ≤ N ^ (1 / 10 : ℝ) * h ^ (4 / 5 : ℝ) :=
+      mul_le_mul_of_nonneg_left hpow (Real.rpow_pos_of_pos hN0 _).le
+    have hlhs : N ^ (1 / 10 : ℝ) * (N ^ (-(1 / 16 : ℝ))) ^ (4 / 5 : ℝ) = N ^ (1 / 20 : ℝ) := by
+      rw [← Real.rpow_mul hN0.le, ← Real.rpow_add hN0]
+      congr 1
+      norm_num
+    linarith
+  · rw [← Real.rpow_mul hN0.le, ← Real.rpow_add hN0]
+    congr 1
+    norm_num
+
 end DeterministicFactoring
