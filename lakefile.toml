@@ -1,0 +1,17 @@
+name = "DeterministicFactoring"
+srcDir = "lean"
+defaultTargets = ["FactoringCore", "MaskOptimality"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "FactoringCore"
+
+[[lean_lib]]
+name = "MaskOptimality"
+
+[[lean_lib]]
+name = "AuditAxioms"

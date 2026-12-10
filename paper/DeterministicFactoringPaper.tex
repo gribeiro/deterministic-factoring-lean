@@ -1,0 +1,410 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{algorithm}[theorem]{Algorithm}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\poly}{\operatorname{poly}}
+
+\title{Doubling the Quadratic-Image Sieving Speedup for Deterministic Integer Factorization and Covering-Code Batching for Balanced Divisors}
+\author{Georges Ribeiro}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Building on the exponent-$1/5$ deterministic integer factorization framework of Harvey and Hittmeir and the quadratic-image sieving method of St\u{a}nic\u{a} (\texttt{arXiv:2611.06580}, November 2026), which achieved deterministic bit complexity $N^{1/5}\exp(-(\frac{\ln(4/3)}{50}+o(1))\frac{\ln N}{\ln\ln N})$, we prove three results:
+\begin{enumerate}
+  \item \textbf{Unconditional Deterministic Factorization (Theorem~\ref{thm:main-all}):} Every integer $N \ge 2$ can be completely factored deterministically in bit complexity
+  \[
+    N^{1/5}\exp\!\left(-\left(\frac{\ln(4/3)}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right),
+  \]
+  strictly doubling the secondary exponential constant of St\u{a}nic\u{a}. The improvement arises from (i) an automatic reduction of general composite inputs to distinct odd semiprimes after Pollard--Strassen prefix screening through $X = N^{2/5}E^{-2/5}$, (ii) deterministic construction of a single large-order scalar base across six pairwise coprime wheels via Abelian order combination, (iii) an unconditional exact-$d$ multiplicity bound counting exceptional lattice normals across each slab without equidistribution hypotheses, and (iv) block-factored exceptional cover preprocessing in $\exp(o(r))$ time.
+  \item \textbf{Binary Covering-Code Batching for Balanced Factors (Theorem~\ref{thm:balanced}):} For integers whose smallest prime factor lies above the ordinary lattice threshold $2\sqrt{N/z_{\mathrm{ord}}}$ (in particular balanced semiprimes $p \ge c_1\sqrt{N}$), partitioning quadratic-image sign vectors via polynomial-setup block Hamming covering codes of relative radius $\delta^* = (1 + 2^{3/2})^{-1}$ improves the deterministic bit complexity to
+  \[
+    N^{1/5}\exp\!\left(-\left(\frac{2\ln(1+2^{-3/2})}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right),
+  \]
+  whose secondary constant $\frac{2}{25}\ln(1+2^{-3/2}) \approx 0.024219$ exceeds $4.2$ times $\frac{\ln(4/3)}{50}$. The same method decides balanced divisor bands of relative width $N^{-1/18}\exp(\kappa\frac{\ln N}{\ln\ln N})$ in $O(N^{1/6})$ deterministic bit time for every fixed $\kappa < \frac{1}{9}\ln(1+2^{-3/2}) \approx 0.033637$.
+  \item \textbf{Exact Optimality Barriers (Theorem~\ref{thm:barriers}):} We prove exact tightness of the $3/4$ one-translation union-mask density even for non-product masks and arbitrary signature-dependent shifts, and we prove a boundary-optimality theorem showing that intermediate local mask densities $\rho \in (1/2, 3/4)$ never improve the secondary exponent: for every balancing exponent $k \ge 1$, the optimal score over $(\rho,\delta) \in [1/2,3/4]\times(0,1)$ equals $\max(\ln(4/3), \ln(1+2^{-k}))$, attained at $\rho = 1/2$ in the ordinary regime ($k = 3/2$) and at $\rho = 3/4$ in the transition curvature regime ($k = 2$).
+\end{enumerate}
+The core algebraic, combinatorial, character-theoretic, and real-analytic lemmas underlying Theorems~\ref{thm:main-all}--\ref{thm:barriers} have been formally verified in Lean~4 (\texttt{v4.35.0}) with Mathlib; the machine-checked sources are publicly available at \url{https://github.com/gribeiro/deterministic-factoring-lean}~\cite{RibeiroLean2026}.
+\end{abstract}
+
+\section{Introduction}
+
+For nearly five decades after the Pollard--Strassen method~\cite{Pollard1974,Strassen1977}, the best unconditional deterministic algorithm for integer factorization required $N^{1/4+o(1)}$ bit operations. Hittmeir~\cite{Hittmeir2021} broke the $1/4$ barrier with exponent $2/9$, Harvey~\cite{Harvey2021} reduced the exponent to $1/5$ in bit complexity $O(N^{1/5}\log^{16/5} N)$, and Harvey--Hittmeir~\cite{HarveyHittmeir2022} shaved a $(\log\log N)^{3/5}$ factor. Recently, St\u{a}nic\u{a}~\cite{Stanica2026} observed that modulo primes $l$ dividing the Harvey--Hittmeir wheel $m$, the normalized trace index of $F(p) = aN/p + bp$ takes values in a translated quadratic image of density $(l+1)/(2l)$ rather than all of $\F_l$, yielding the first subpolynomial secondary saving on the $1/5$ exponent:
+\begin{equation}\label{eq:stanica}
+  N^{1/5}\exp\!\left(-\left(\frac{\ln(4/3)}{50} + o(1)\right)\frac{\ln N}{\ln\ln N}\right).
+\end{equation}
+
+In this paper, we sharpen the analysis and algorithmic architecture of quadratic-image sieving in three directions:
+\begin{itemize}
+  \item \textbf{Eliminating worst-case exceptional-prime losses (Section~\ref{sec:exact-d}):} In the ordinary lattice slabs, a wheel prime $l\mid m$ is \emph{exceptional} when $l\mid a$, causing the quadratic term $aN/t^3 \pmod l$ to vanish. Charging every slab class by the worst possible number of prime divisors of $a$ loses half the available saving. Instead, we count all pairs $(a,b)$ with exact $\gcd(a,m) = d$ and show via CRT that at most $2^{r-\omega(d)}(A + 8m/d)$ residue classes per slab can select any normal with $\gcd(a,m)=d$. Classes with many exceptional primes have $d = \exp(\Omega(r\sqrt{\ln S}))$ and contribute $o(m)$ total translated rows across the entire slab, unconditionally and without equidistribution assumptions.
+  \item \textbf{Single-base deterministic collision testing for general composite $N$ (Sections~\ref{sec:reduction}--\ref{sec:collision}):} After screening small prime factors through $X = \lfloor N^{2/5}E^{-2/5}\rfloor$ via Pollard--Strassen, any remaining non-prime, non-square integer $N$ satisfies $X^3 > N$ and is therefore \emph{automatically} a distinct odd semiprime $N = pq$. Using six pairwise coprime wheels and Abelian order combination over primes $g \le (\ln N)^2$, we deterministically construct a single wheel $m$ and a single unit $g\in(\Z/N\Z)^\times$ with $\ord_N(g^{m^2}) > K_{\max}$ in $O(N^{1/10}\poly(\ln N))$ time. A single derivative check $F'(\alpha^j) \bmod N$ followed by one multipoint evaluation $F(v_i) \bmod N$ then resolves all baby--giant collisions with zero retries and no multi-base tuples.
+  \item \textbf{Covering-code batching and exact mask-density barriers (Sections~\ref{sec:covering}--\ref{sec:barriers}):} In the ordinary region ($p \ge 2\sqrt{N/z}$), grouping the $2^r$ quadratic-image sign vectors into Hamming balls of relative radius $\delta^* = (1+2^{3/2})^{-1}$ via block-factored covering codes raises the secondary constant from $\frac{2}{25}\ln(4/3)$ to $\frac{2}{25}\ln(1+2^{-3/2})$. Conversely, we prove that no single-translate union mask (even non-product) can beat density $(3/4)^r$, and no intermediate local mask density $\rho \in (1/2,3/4)$ can beat $\max(\ln(4/3), \ln(1+2^{-k}))$.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Result & Deterministic Bit Complexity & Secondary Constant $C$ \\
+\midrule
+Harvey--Hittmeir (2022) \cite{HarveyHittmeir2022} & $O(N^{1/5}\log^{16/5} N / (\log\log N)^{3/5})$ & $0$ \\
+St\u{a}nic\u{a} (Nov 2026) \cite{Stanica2026} & $N^{1/5}\exp(-(C+o(1))\frac{\ln N}{\ln\ln N})$ & $\frac{\ln(4/3)}{50} \approx 0.005754$ \\
+\textbf{Theorem~\ref{thm:main-all} (All $N \ge 2$)} & $N^{1/5}\exp(-(C+o(1))\frac{\ln N}{\ln\ln N})$ & $\frac{\ln(4/3)}{25} \approx 0.011507$ ($2.0\times$) \\
+\textbf{Theorem~\ref{thm:balanced} (Balanced)} & $N^{1/5}\exp(-(C+o(1))\frac{\ln N}{\ln\ln N})$ & $\frac{2\ln(1+2^{-3/2})}{25} \approx 0.024219$ ($4.21\times$) \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of unconditional deterministic integer factorization secondary constants in $N^{1/5}\exp(-(C+o(1))\frac{\ln N}{\ln\ln N})$.}
+\label{tab:comparison}
+\end{table}
+
+\paragraph{Arithmetic Model and Notation.}
+Throughout, all logarithms are natural unless written $\log_2$, and $S := \ln N$, $R := \frac{S}{5\ln S}$, $c := \ln(4/3)$, and $E := \exp(cR) = \exp\!\left(\frac{\ln(4/3)}{5}\frac{\ln N}{\ln\ln N}\right)$. Bit complexity is measured in the standard multitape/RAM fast-arithmetic model where $n$-bit integer multiplication takes $O(n\log n)$ bit operations~\cite{HarveyVanDerHoeven2021}, so degree-$d$ polynomial multiplication, monic division, product trees, and multipoint evaluation over $\Z/N\Z$ take $O(d\poly(S))$ bit operations via Kronecker substitution. All factors polynomial in $S = \ln N$ are absorbed into $E^{o(1)} = \exp(o(R))$.
+
+\section{Automatic Semiprime Reduction and Single-Base Construction}\label{sec:reduction}
+
+To factor an arbitrary integer $N \ge 2$ completely, it suffices to exhibit a deterministic splitting routine that, given any composite $N$, outputs a nontrivial divisor $1 < d < N$; recursing on $d$ and $N/d$ multiplies the worst-case runtime by at most $\log_2 N = O(S)$.
+
+First, check parity, test primality deterministically via AKS~\cite{AKS2004} in $\poly(S)$ time, and test whether $N = a^k$ ($k \ge 2$) via binary search in $\poly(S)$ time. If $N$ passes these checks, then $N$ is odd, composite, and not a square. Next, run deterministic Pollard--Strassen~\cite{Pollard1974,Strassen1977} with threshold $X := \lfloor N^{2/5} E^{-2/5}\rfloor$, evaluating $\prod_{j=1}^B (T + j) \bmod N$ at $T = 0, B, \dots, (B-1)B$ for $B = \lceil\sqrt{X}\rceil$ and taking $\gcd$ with $N$. This costs $O(\sqrt{X}\poly(S)) = N^{1/5}E^{-1/5+o(1)}$ bit operations.
+
+\begin{lemma}[Automatic Semiprime Reduction; Lean: \texttt{semiprime\_after\_prefix}]\label{lem:semiprime}
+Let $N \ge 2$ be non-prime and non-square. If $N$ has no prime divisor $p \le X$ and $X^3 \ge N$, then $N = pq$ for two distinct primes $p, q$ with $X < p < q$ and $p^2 < N$.
+\end{lemma}
+
+\begin{proof}
+Let $p$ be the least prime factor of $N$ and write $N = pq$. Since $N$ is not prime, $q > 1$. If $q$ were composite, writing $q = rs$ with $r$ its least prime factor and $t \le s$ a prime factor of $s$ would give three divisors $p, r, t > X$, so $N = prs \ge (X+1)^3 > X^3 \ge N$, contradiction. Thus $q$ is prime. By minimality $p \le q$, and since $N$ is not a square, $p < q$, hence $p^2 < pq = N$.
+\end{proof}
+
+Since $E = N^{o(1)}$, we have $X^3 = N^{6/5}E^{-6/5} > N$ for all sufficiently large $N$ (bounded $N$ are handled by trial division). Moreover, $10S < S^2 < X$ for large $N$, so every wheel prime $l \in [S, 10S]$ and every base prime $g \le S^2$ is automatically coprime to $N = pq$.
+
+\subsection*{Six Coprime Wheels and Single Large-Order Scalar Base}
+
+We construct six pairwise coprime squarefree wheels $m^{(1)}, \dots, m^{(6)}$ by multiplying consecutive primes starting at $\lceil S\rceil$, stopping each wheel just before its product exceeds a target cap $M_{\mathrm{cap}} \le N^{1/5}$. By the Prime Number Theorem, $\sum_{S \le l \le 10S} \ln l = (9 + o(1))S \gg 6\ln M_{\mathrm{cap}}$, so all six wheels lie inside $[S, 10S]$, each has $r = (1+o(1))\frac{\ln M_{\mathrm{cap}}}{\ln S}$ prime factors, and $m^{(j)} = M_{\mathrm{cap}}\cdot S^{-O(1)}$.
+
+\begin{lemma}[Abelian Order Combination; Lean: \texttt{exists\_orderOf\_lcm}]\label{lem:lcm-order}
+In any finite commutative group $G$, for any $a, b \in G$ there exist $u, v \in \N$ such that $\ord(a^u b^v) = \lcm(\ord(a), \ord(b))$.
+\end{lemma}
+
+\begin{proof}
+Put $d = \ord(a)$ and $d' = \ord(b)$. Partition the prime factors of $L = \lcm(d,d')$ into $S_1 = \{p : v_p(d') < v_p(d)\}$ and $S_2 = \{p : v_p(d) \le v_p(d')\}$, and set $d_1 = \prod_{p\in S_1} p^{v_p(d)} \mid d$ and $d_2 = \prod_{p\in S_2} p^{v_p(d')} \mid d'$. Then $\gcd(d_1,d_2) = 1$ and $d_1 d_2 = L$. Setting $u = d/d_1$ and $v = d'/d_2$ gives $\ord(a^u) = d_1$, $\ord(b^v) = d_2$, and hence $\ord(a^u b^v) = d_1 d_2 = L$ by coprimality in a commutative group.
+\end{proof}
+
+\begin{lemma}[Coprime Wheel Projection; Lean: \texttt{coprime\_wheels\_projected\_order}]\label{lem:coprime-proj}
+Let $m^{(1)}, \dots, m^{(s)}$ ($s \ge 1$) be pairwise coprime positive integers and $H \ge 1$. Then $\prod_{i=1}^s \gcd(H, (m^{(i)})^2) \mid H$, and there exists $i \in \{1,\dots,s\}$ with
+\[
+  \left(\frac{H}{\gcd(H, (m^{(i)})^2)}\right)^s \ge H^{s-1}.
+\]
+\end{lemma}
+
+\begin{proof}
+Pairwise coprimality of $m^{(i)}$ implies pairwise coprimality of $\gcd(H, (m^{(i)})^2)$, so their product divides $H$ and is at most $H$. Choosing $i$ to minimize $g = \gcd(H, (m^{(i)})^2)$ yields $g^s \le H$, whence $(H/g)^s g^s = H^s \ge H^{s-1} g^s$.
+\end{proof}
+
+\begin{proposition}[Deterministic Single-Base Construction]\label{prop:single-base}
+Let $N = pq$ with $p < \sqrt{N} < q$, let $K_{\max} \le N^{1/5} E^{O(1)}$, and let $m^{(1)},\dots,m^{(6)}$ be six pairwise coprime wheels in $[S, 10S]$ coprime to $N$. In $O(\sqrt{K_{\max}}\poly(S)) = O(N^{1/10+o(1)})$ deterministic bit operations, we can construct a wheel $m \in \{m^{(1)},\dots,m^{(6)}\}$ and a unit $g \in (\Z/N\Z)^\times$ such that $\ord_N(g^{m^2}) > K_{\max}$.
+\end{proposition}
+
+\begin{proof}
+Let $\mathcal{B}$ be the set of primes $\le \lceil S^2 \rceil$, and let $G_q = \langle \mathcal{B}\rangle \subseteq (\Z/q\Z)^\times$ have order $H = |G_q|$. Set $t = \lfloor \ln(q-1) / \ln(S^2)\rfloor$. Products of $t$ distinct primes from $\mathcal{B}$ lie in $[1, q-1]$ and are distinct by unique factorization, so
+\[
+  H \ge \binom{\pi(S^2)}{t} \ge \left(\frac{\pi(S^2)}{t}\right)^t = q^{1/2 - o(1)} \ge N^{1/4 - o(1)}.
+\]
+By Lemma~\ref{lem:coprime-proj} with $s = 6$, some wheel $m^{(i^*)}$ satisfies $H / \gcd(H, (m^{(i^*)})^2) \ge H^{5/6} \ge N^{5/24 - o(1)} > K_{\max}$ for sufficiently large $N$ (as $5/24 > 1/5$).
+
+For each wheel $m \in \{m^{(1)},\dots,m^{(6)}\}$, initialize $g_{\mathrm{cur}} = 1$, $d = 1$ (maintaining $d = \ord_N(g_{\mathrm{cur}}^{m^2}) \le K_{\max}$). Iterate over $g \in \mathcal{B}$: test via baby-step giant-step whether $\ord_N(g^{m^2}) \le K_{\max}$ in $O(\sqrt{K_{\max}}\poly(S))$ time. If $\ord_N(g^{m^2}) > K_{\max}$, output $(m, g)$ and halt. Otherwise let $d' = \ord_N(g^{m^2}) \le K_{\max}$. Compute coprime $d_1 \mid d, d_2 \mid d'$ with $d_1 d_2 = \lcm(d,d')$ in $\poly(\ln K_{\max})$ time (via the standard gcd-splitting algorithm~\cite{BachShallit1996} realizing Lemma~\ref{lem:lcm-order}), and update $g_{\mathrm{cur}} \leftarrow g_{\mathrm{cur}}^{d/d_1} g^{d'/d_2} \bmod N$ and $d \leftarrow \lcm(d, d')$. Since $\ord_N(g_{\mathrm{cur}}^{m^2}) = d$, if $d > K_{\max}$ we output $(m, g_{\mathrm{cur}})$ and halt. On the wheel $m^{(i^*)}$, the cyclic group $G_q^{m^2}$ has order equal to $\lcm_{g\in\mathcal{B}} \ord_q(g^{m^2}) \mid \lcm_{g\in\mathcal{B}} \ord_N(g^{m^2})$, so $d$ must exceed $K_{\max}$ before $\mathcal{B}$ is exhausted.
+\end{proof}
+
+\section{Single-Base Collision Evaluation}\label{sec:collision}
+
+Fix a wheel $m$ and unit $g\in(\Z/N\Z)^\times$ from Proposition~\ref{prop:single-base} with $\alpha := g^{m^2} \bmod N$ satisfying $\ord_N(\alpha) > K_{\max}$. For any prime divisor $p \mid N$ ($N = pq$) and any integers $a, b$:
+\begin{lemma}[Fermat Trace Congruence; Lean: \texttt{fermat\_trace\_zpow\_eq}]\label{lem:fermat}
+$(p-1) \mid (aN + b - (aq + bp))$, so $g^{aq + bp} \equiv g^{aN + b} \pmod p$.
+\end{lemma}
+
+Thus, if a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$ contains the normalized trace index $j^*$ of a giant $v_i = g^{aN + b - \mathrm{start}_i} \bmod N$ (so $aq + bp = \mathrm{start}_i + m^2 j^*$), then $v_i \equiv \alpha^{j^*} \pmod p$.
+
+\begin{proposition}[Deterministic Single-Base Collision Resolution]\label{prop:collision}
+Given $\alpha = g^{m^2} \bmod N$ with $\ord_N(\alpha) > K_{\max}$, a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$, and $G$ giants $v_1,\dots,v_G$ with associated coefficients $(a_i,b_i)$ and starts $\mathrm{start}_i$, in $O((B+G)\poly(S))$ deterministic bit operations we either find a nontrivial factor of $N$ or certify that no giant satisfies $v_i \equiv \alpha^j \pmod p$ for any $j \in \mathcal{J}$.
+\end{proposition}
+
+\begin{proof}
+Build the monic baby polynomial $F(T) = \prod_{j\in\mathcal{J}} (T - \alpha^j) \bmod N$ via a product tree in $O(B\poly(S))$ bit time, and sort the pairs $(\alpha^j \bmod N, j)$ (all keys are distinct modulo $N$ since $\ord_N(\alpha) > K_{\max}$).
+
+\emph{Step 1 (Derivative distinctness check).} Evaluate $F'(\alpha^j) \bmod N$ for all $j\in\mathcal{J}$ via a remainder tree in $O(B\poly(S))$ time, and compute $d'_j = \gcd(F'(\alpha^j), N)$. If $1 < d'_j < N$, output $d'_j$ and halt. If $d'_j = N$ for some $j$, then $p$ and $q$ both divide $\prod_{j'\in\mathcal{J}\setminus\{j\}}(\alpha^j - \alpha^{j'})$ while no single factor vanishes modulo $N$; binary searching on $\mathcal{J}\setminus\{j\}$ in $O(B\poly(S))$ time immediately splits $N$ and halts. Otherwise $\gcd(F'(\alpha^j), N) = 1$ for all $j\in\mathcal{J}$, certifying that $\{\alpha^j : j\in\mathcal{J}\}$ are pairwise distinct modulo $p$ and pairwise distinct modulo $q$.
+
+\emph{Step 2 (Giant evaluation).} Evaluate $y_i = F(v_i) \bmod N$ for all $i = 1,\dots,G$ via one remainder tree in $O((B+G)\poly(S))$ time, and compute $d_i = \gcd(y_i, N)$.
+\begin{itemize}
+  \item If $1 < d_i < N$, output $d_i$ and halt.
+  \item If $d_i = 1$, then $p \nmid F(v_i)$, eliminating giant $i$.
+  \item If $d_i = N$, look up $v_i$ in the sorted table of $\{(\alpha^j \bmod N, j)\}$:
+  \begin{itemize}
+    \item If $v_i \notin \{\alpha^j \bmod N\}$, then $v_i \equiv \alpha^{j_1} \pmod p$ and $v_i \equiv \alpha^{j_2} \pmod q$ with $j_1 \neq j_2$. A single binary search on $\mathcal{J}$ in $O(B\poly(S))$ time splits $N$ and halts immediately.
+    \item If $v_i = \alpha^j \bmod N$, then by Step~1, $j$ is the \emph{unique} index in $\mathcal{J}$ matching $v_i$ modulo $p$. Reconstruct $s = \mathrm{start}_i + m^2 j$ and solve $b_i X^2 - s X + a_i N = 0$ over $\Z$ in $\poly(S)$ time (for $a_i, b_i \neq 0$); if an integer root divides $N$, output it and halt. Otherwise giant $i$ is eliminated.
+  \end{itemize}
+\end{itemize}
+Binary search occurs at most once (it always halts with a factor), and each giant incurs at most one $\poly(S)$ quadratic check, giving total deterministic time $O((B+G)\poly(S))$.
+\end{proof}
+
+\section{Quadratic-Image Sieving and the Exact-$d$ Multiplicity Bound}\label{sec:exact-d}
+
+Let $m = \prod_{l\in P} l$ be a squarefree wheel of $r = |P|$ odd primes coprime to $N$, let $\sigma \in (\Z/m\Z)^\times$ be a unit residue class, and let $(a,b)\in\Z^2$ satisfy the Harvey--Hittmeir congruence $b \equiv aN/\sigma^2 \pmod m$. Writing $p = t + mu$ (where $t \equiv \sigma \pmod m$ is a fixed representative in the slab), the trace $F(p) = aN/p + bp$ satisfies the following exact congruence.
+
+\begin{lemma}[Quadratic-Image Expansion; Lean: \texttt{quadratic\_image\_expansion}]\label{lem:quad-exp}
+For every prime $l \mid m$, $(mu)^3 \equiv 0 \pmod{m^2 l}$, so in $\Z/(m^2 l)\Z$ the element $t + mu$ has exact inverse $t^{-1} - mu t^{-2} + m^2 u^2 t^{-3}$ and
+\[
+  F(t + mu) - F(t) \equiv mu\bigl(b - aN t^{-2}\bigr) + m^2 u^2 \bigl(aN t^{-3}\bigr) \pmod{m^2 l}.
+\]
+In particular, $F(t+mu) \equiv F(t) \pmod{m^2}$, and the normalized trace index $j(u) := (F(t+mu) - F(t))/m^2 \pmod l$ is the quadratic polynomial
+\[
+  j(u) \equiv \left[\frac{b - aN t^{-2}}{m}\right] u + (aN t^{-3}) u^2 \pmod l.
+\]
+\end{lemma}
+
+When $l \nmid a$ (a \emph{good} prime, since $l\nmid N$ and $l\nmid t$), completing the square shows that $\{j(u) \bmod l : u\in\F_l\}$ is a translate of either $S_+^{(l)} := \{x^2 : x\in\F_l\}$ or $S_-^{(l)} := \{\eta x^2 : x\in\F_l\}$ ($\eta$ a nonsquare), according to the Legendre sign $\chi_l(aN t^{-3}) \in \{+1,-1\}$. Both sets have size $(l+1)/2$.
+
+\begin{lemma}[Exact Quadratic Character Overlap; Lean: \texttt{quadratic\_char\_shift\_sum}]\label{lem:char-sum}
+For every odd prime $l$ and every nonzero $\tau \in \F_l^\times$,
+\[
+  \sum_{x \in \F_l} \chi_l(x)\,\chi_l(x+\tau) = -1.
+\]
+\end{lemma}
+
+\begin{proof}
+Dropping $x = 0$ and substituting $y = (x+\tau)x^{-1} = 1 + \tau x^{-1}$ bijects $\F_l\setminus\{0\}$ onto $\F_l\setminus\{1\}$ with $\chi_l(x)\chi_l(x+\tau) = \chi_l(y)$, so the sum equals $(\sum_{y\in\F_l}\chi_l(y)) - \chi_l(1) = 0 - 1 = -1$.
+\end{proof}
+
+By Lemma~\ref{lem:char-sum}, for any fixed $\tau \in \F_l^\times$ the intersection $|S_+^{(l)} \cap (S_-^{(l)} + \tau)|$ equals $\frac{l \pm 1}{4} + O(1)$, so $U^{(l)} := S_+^{(l)} \cup (S_-^{(l)} + \tau)$ is a \emph{shared union mask} of size at most $\frac{3}{4}l + O(1)$ that contains a translate of both $S_+^{(l)}$ (shift $0$) and $S_-^{(l)}$ (shift $\tau$). Across $r$ primes in $[S, 10S]$, the product mask $U = \prod_{l\mid m} U^{(l)}$ has density $(3/4 + O(1/S))^r = \exp(-r\ln(4/3) + o(r))$.
+
+\subsection*{Ordinary Slabs and the Exact-$d$ Multiplicity Bound}
+
+In the ordinary region, fix $z = m m_0$ and walk across slabs $[x, x(1+1/m_0))$ advancing $x \leftarrow x + \lceil x/m_0\rceil$ (at most $O(m_0 S)$ slabs). For each slab $x$ and unit class $\sigma \bmod m$, Gauss-reduce the rank-$2$ lattice $\{(a,b)\in\Z^2 : b \equiv aN/\sigma^2 \pmod m\}$ in the scaled norm $(Na,\, m_0(bx^2 - aN))$ of determinant $N m m_0 x^2 = N z x^2$. The shortest nonzero vector satisfies
+\begin{equation}\label{eq:gauss}
+  |a| \le A := 2x\sqrt{\frac{z}{N}}, \qquad \left|b - \frac{aN}{x^2}\right| \le B_{\mathrm{coeff}} := \frac{2\sqrt{Nz}}{m_0 x}, \qquad A B_{\mathrm{coeff}} = 4m.
+\end{equation}
+
+\begin{lemma}[Slab Trace Width and Nonzero $a$; Lean: \texttt{slab\_trace\_width\_bound}, \allowbreak\texttt{nonzero\_a\_above\_threshold}]\label{lem:slab}
+For $p = x(1+t)$ with $0 \le t \le 1/m_0$ and $(a,b)$ satisfying~\eqref{eq:gauss},
+\[
+  \left|\left(\frac{aN}{p} + bp\right) - \left(\frac{aN}{x} + bx\right)\right| \le \frac{4 m^2 \sqrt{N}}{z^{3/2}},
+\]
+so the $m^2$-trace window has length $K = O(1 + \sqrt{N}/z^{3/2})$. Moreover, whenever $x > 2\sqrt{N/z}$, the shortest nonzero lattice vector must have $a \neq 0$.
+\end{lemma}
+
+Normalize $a > 0$. A prime $l\mid m$ is exceptional for $(a,b)$ iff $l \mid a$, which by $b \equiv aN/\sigma^2 \pmod m$ also forces $l \mid b$.
+
+\begin{theorem}[Exact-$d$ Exceptional-Class Multiplicity; Lean: \texttt{exact\_d\_class\_multiplicity}]\label{thm:exact-d}
+Let $m = \prod_{l\in P} l$ be a squarefree product of $r = |P|$ primes coprime to $N$. For any integer pair $(a,b)$ with $\gcd(a,m) = d$, the number of residue classes $\sigma \in (\Z/m\Z)^\times$ solving $b\sigma^2 \equiv aN \pmod m$ is at most $2^{r - \omega(d)} d$. Consequently, across one ordinary slab $x > 2\sqrt{N/z}$, the number of unit classes $\sigma \bmod m$ whose selected normal $(a,b)$ has exact $\gcd(a,m) = d$ is at most
+\begin{equation}\label{eq:exact-d}
+  2^{r - \omega(d)}\left(A + \frac{8m}{d}\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By CRT, the number of solutions $\sigma \bmod m$ to $b\sigma^2 \equiv aN \pmod m$ factors over $l \in P$. If $l \mid d$, there are at most $l$ lifts modulo $l$. If $l \nmid d$, then $aN \not\equiv 0 \pmod l$, so $b \equiv 0 \pmod l$ admits zero solutions and $b \not\equiv 0 \pmod l$ admits at most $2$ solutions modulo $l$. Multiplying over $l \in P$ gives at most $2^{r-\omega(d)} d$ classes per pair $(a,b)$.
+
+For fixed $d \mid m$, every admissible pair $(a,b)$ with $1 \le a \le A$, $|b - aN/x^2| \le B_{\mathrm{coeff}}$, and $d \mid a, d \mid b$ has at most $\lfloor A/d\rfloor$ choices for $a$ and at most $1 + \lfloor 2B_{\mathrm{coeff}}/d\rfloor$ choices for $b$. Multiplying by $2^{r-\omega(d)} d$ and using $AB_{\mathrm{coeff}} = 4m$ gives
+\[
+  2^{r-\omega(d)} d \cdot \frac{A}{d}\left(1 + \frac{2B_{\mathrm{coeff}}}{d}\right) = 2^{r-\omega(d)}\left(A + \frac{8m}{d}\right). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Block-Factored Exceptional Covers and Slab Row Count]\label{lem:slab-rows}
+Let $m = \prod_{l\in P} l$ have $r = (1+o(1))R$ primes in $[S, 10S]$ with $m \ge \sqrt{z}\cdot E^{o(1)}$ and $A \le 2\sqrt{z}$. Suppose a local mask of density $\rho_l \ge 1/2 - O(1/S)$ is used at each prime $l\in P$, so that covering an exceptional coordinate costs at most $\rho_l^{-1} \le 2 + o(1)$ in density. Then:
+\begin{enumerate}
+  \item Partitioning any set of $e \le r$ exceptional primes into blocks of size $\max(1, \lfloor\sqrt{e}\rfloor)$ and computing greedy translation covers per block builds all required exceptional cover templates across all subsets of $P$ in $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$ total time, using at most $(1/\prod_{l\mid d}\rho_l)\exp(o(r))$ translated rows for a patch with exceptional divisor $d$.
+  \item Across any single ordinary slab $x > 2\sqrt{N/z}$, the total number of translated giant rows over all unit classes $\sigma \bmod m$ is at most $m\exp(o(r))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), on a block of period $M_B \le (10S)^{\sqrt{r}}$ and mask density $\delta_B = \prod_{l\in B}\rho_l$, each greedy shift covers at least a $\delta_B$ fraction of uncovered tuples, yielding at most $(2 + \ln M_B)/\delta_B$ shifts per block. Across $O(\sqrt{r})$ blocks, the product of $(2+\ln M_B)$ factors is $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$, and there are at most $(r+1)^{1+\sqrt{r}} = \exp(O(\sqrt{r}\ln r))$ distinct blocks in total, each built on a universe of size $\le (10S)^{\sqrt{r}}$.
+
+For (2), set $t := \lceil r / \sqrt{\ln S}\rceil$. Classes with $\omega(d) < t$ each generate at most $(2+o(1))^t \exp(o(r)) = \exp(o(r))$ rows, totaling at most $m\exp(o(r))$. Every divisor $d \mid m$ with $\omega(d) \ge t$ satisfies $d \ge S^t = \exp(\Omega(r\sqrt{\ln S}))$. Charging the supremum $\exp(O(r))$ rows per class and summing~\eqref{eq:exact-d} over all $\le 2^r$ divisors $d \mid m$ with $\omega(d) \ge t$ gives at most
+\[
+  2^{2r}\exp(O(r))\left(2\sqrt{z} + \frac{8m}{\exp(\Omega(r\sqrt{\ln S}))}\right) = o(m),
+\]
+since $2\sqrt{z}/m = N^{-\Omega(1)}$ and $\exp(O(r)) \ll \exp(\Omega(r\sqrt{\ln S}))$.
+\end{proof}
+
+\section{Main Theorems}\label{sec:main}
+
+\begin{theorem}[Unconditional Deterministic Integer Factorization]\label{thm:main-all}
+There exists a deterministic algorithm that completely factors every integer $N \ge 2$ in bit complexity
+\[
+  N^{1/5}\exp\!\left(-\left(\frac{\ln(4/3)}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Perform AKS primality and perfect-power checks, and screen prime divisors $p \le X := \lfloor N^{2/5} E^{-2/5}\rfloor$ via Pollard--Strassen in $O(\sqrt{X}\poly(S)) = N^{1/5}E^{-1/5+o(1)}$ bit time. If no divisor is found, Lemma~\ref{lem:semiprime} guarantees $N = pq$ with $X < p < \sqrt{N} < q$. Set $z_{\mathrm{ord}} := \lceil N^{1/5} E^{-2/5}\rceil$ and partition $(X, \sqrt{N}]$ into two regions at $U_{\mathrm{tr}} := 2\sqrt{N/z_{\mathrm{ord}}} = 2 N^{2/5} E^{1/5}$:
+\begin{enumerate}
+  \item \textbf{Ordinary region $(U_{\mathrm{tr}}, \sqrt{N}]$:} Choose six coprime wheels with cap $M_{\mathrm{ord}} = z_{\mathrm{ord}}/E^2$ ($r = (1+o(1))R$ primes in $[S, 10S]$), $m_0 = \lceil z_{\mathrm{ord}}/m\rceil$. By Proposition~\ref{prop:single-base}, find $(m, g)$ with $\ord_N(g^{m^2}) > K_{\mathrm{ord}} = O(\sqrt{N}/z_{\mathrm{ord}}^{3/2} + m)$ in $O(N^{1/10+o(1)})$ time. Using the shared $3/4$-union mask (density $E^{-1+o(1)}$), the masked baby table has size $B_{\mathrm{ord}} = O((K_{\mathrm{ord}} + m)E^{-1+o(1)}) = N^{1/5} E^{-2/5+o(1)}$. By Lemma~\ref{lem:slab-rows}, total translated giants across all $O(m_0 S)$ slabs number $G_{\mathrm{ord}} \le O(m_0 S \cdot m\exp(o(r))) = z_{\mathrm{ord}}\exp(o(R)) = N^{1/5} E^{-2/5+o(1)}$. Proposition~\ref{prop:collision} resolves the region in $N^{1/5} E^{-2/5+o(1)}$ bit operations.
+  \item \textbf{Transition region $(X, U_{\mathrm{tr}}]$:} Set $z_1 := \lceil N^{1/5} E^{-1/5}\rceil$, wheel cap $M_1 = z_1 / E^2$ ($r_1 = (1+o(1))R$ primes in $[S, 10S]$), $m_0 = \lceil z_1 / m\rceil$, and apply Proposition~\ref{prop:single-base}. On each slab $[x, x(1+1/m_0))$ and unit class $\sigma \bmod m$, set $a = 1$ and pick $b \equiv N/\sigma^2 \pmod m$ nearest to $N/x^2$ ($|b - N/x^2| \le m/2$). Since $a = 1$, no wheel prime is exceptional! Expanding $F(x(1+t)) - F(x) = t(bx - N/x) + (N/x)t^2/(1+t)$ and dividing by $m^2$ yields trace span
+  \[
+    K_1 = O\!\left(1 + \frac{x}{z_1} + \frac{N}{x z_1^2}\right).
+  \]
+  For $x \in (X, U_{\mathrm{tr}}]$, we have $x/z_1 \le 2 N^{1/5} E^{2/5}$ and $N/(x z_1^2) \le N/(X z_1^2) = N^{1/5} E^{4/5}$. Applying the shared $3/4$-union mask gives masked baby count $B_1 = O((K_1 + m) E^{-1+o(1)}) = N^{1/5} E^{-1/5+o(1)}$, matching the giant count $G_1 = O(z_1 S) = N^{1/5} E^{-1/5+o(1)}$. Proposition~\ref{prop:collision} resolves the region in $N^{1/5} E^{-1/5+o(1)}$ bit operations.
+\end{enumerate}
+The total cost is dominated by the prefix and transition regions at $N^{1/5}E^{-1/5+o(1)} = N^{1/5}\exp(-(\frac{\ln(4/3)}{25}+o(1))\frac{\ln N}{\ln\ln N})$.
+\end{proof}
+
+\section{Binary Covering-Code Batching for Balanced Factors}\label{sec:covering}
+
+In the ordinary region, every good prime $l \mid m$ produces a pure sign set $S_+^{(l)}$ or $S_-^{(l)}$ of density $(l+1)/(2l) = \frac{1}{2} + O(1/S)$ rather than $\frac{3}{4}$. Rather than merging both signs into a single $3/4$-mask, we batch patches by covering their $r$-bit sign vectors $s \in \{\pm 1\}^r$ with Hamming balls of radius $t = \lfloor \delta r\rfloor$ ($\delta \in (0, 1/2)$).
+
+For each center $c \in \{\pm 1\}^r$, build a dedicated baby table using the pure sign mask $S_{c_l}^{(l)}$ at each $l\mid m$ (density $2^{-r+o(r)}$). Any patch whose sign vector $s$ lies at Hamming distance $\le t$ from $c$ matches $c$ at $r - t$ coordinates (requiring one shift) and mismatches at $t$ coordinates (plus $e$ exceptional primes). By Lemma~\ref{lem:slab-rows}(1), the block-factored conditional-expectation cover covers the $t + e$ mismatched/exceptional coordinates using $2^{t+e}\exp(o(r))$ translated rows.
+
+To construct the center map in polynomial setup time (avoiding a $2^r$-entry owner array), partition the $r$ coordinates into blocks of width $w = \lfloor\log_2 r\rfloor$ (plus a short tail), build greedy local Hamming covers of radius $\approx \delta w$ per block in $O(w 4^w) = \poly(r)$ operations, and take their Cartesian product. With $V(w, j) = \sum_{i\le j}\binom{w}{i}$, each greedy block cover uses at most $(2 + w\ln 2) 2^w / V(w, j)$ centers, so the total number of centers is
+\[
+  C_{\mathrm{ctr}} \le \exp\!\bigl(r(\ln 2 - H(\delta)) + o(r)\bigr), \qquad H(\delta) := -\delta\ln\delta - (1-\delta)\ln(1-\delta).
+\]
+Summing the baby table sizes $O((K+m)2^{-r+o(r)})$ across all $C_{\mathrm{ctr}}$ centers yields total baby work
+\[
+  B_{\mathrm{tot}} = O\!\left((K + m)\exp(-H(\delta)r + o(r))\right).
+\]
+By Lemma~\ref{lem:slab-rows}(2), the rare classes with $\omega(d) \ge r/\sqrt{\ln S}$ remain $o(m)$ even under the $2^r$ worst-case factor, so total giant work across all slabs is $G_{\mathrm{tot}} = z\exp(\delta\ln(2)\,r + o(r))$.
+
+\begin{theorem}[Covering-Code Batching for Balanced / Ordinary Factors]\label{thm:balanced}
+Let $\delta^* := (1 + 2^{3/2})^{-1} \approx 0.261204$ and $\gamma^* := \frac{2}{5}\ln(1 + 2^{-3/2}) \approx 0.121093$.
+\begin{enumerate}
+  \item Set $z_{\mathrm{signed}} := N^{1/5}\exp(-\frac{2}{5}(H(\delta^*) + \delta^*\ln 2)R)$ and wheel cap $z_{\mathrm{signed}} 2^{-5R}$. Every integer $N = pq$ with $p \ge 2\sqrt{N/z_{\mathrm{signed}}}$ (in particular every balanced semiprime $p \ge c_1\sqrt{N}$) is factored deterministically in bit complexity
+  \[
+    N^{1/5}\exp\!\left(-\left(\frac{2\ln(1+2^{-3/2})}{25} + o(1)\right)\frac{\ln N}{\ln\ln N}\right).
+  \]
+  Moreover, $\frac{2}{25}\ln(1+2^{-3/2}) > 4.2 \cdot \frac{\ln(4/3)}{50}$.
+  \item For balanced divisor bands $[L, U]$ ($L \ge c_1\sqrt{N}$) of relative width $W/L \le N^{-1/18}\exp(\kappa\frac{\ln N}{\ln\ln N})$ with any fixed $\kappa < \frac{5}{18}\gamma^* = \frac{1}{9}\ln(1+2^{-3/2}) \approx 0.033637$, deterministic divisor detection runs in $O(N^{1/6})$ bit operations.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), balancing $G_{\mathrm{tot}} = z\exp(\delta\ln(2)R + o(R))$ against $B_{\mathrm{tot}} = (\sqrt{N}/z^{3/2})\exp(-H(\delta)R + o(R))$ gives $z^{5/2} = \sqrt{N}\exp(-(H(\delta) + \delta\ln 2)R)$ and common cost
+\[
+  N^{1/5}\exp\!\left(-\left(\frac{2}{5}H(\delta) - \frac{3}{5}\delta\ln 2\right)R + o(R)\right).
+\]
+By Lemma~\ref{lem:gibbs} below with $k = 3/2$, $\max_{\delta\in(0,1)}(H(\delta) - \frac{3}{2}\delta\ln 2) = \ln(1 + 2^{-3/2})$, uniquely attained at $\delta^* = (1 + 2^{3/2})^{-1}$, giving $\gamma^* = \frac{2}{5}\ln(1+2^{-3/2})$ and secondary constant $\gamma^*/5 = \frac{2}{25}\ln(1+2^{-3/2})$. The inequality $\frac{2}{25}\ln(1+2^{-3/2}) > \frac{21}{5}\cdot\frac{\ln(4/3)}{50}$ is formally verified in Lean~4 (\texttt{ordinary\_exceeds\_four\_point\_two\_stanica}; Table~\ref{tab:lean}).
+
+For (2), with relative width proxy $h = \max(N^{-1/16}, \min(1, W/L))$, $T_0 = N^{1/5} h^{3/5}$, and $R_0 = \ln(T_0)/\ln\ln N$, the number of slabs is $O(1 + h m_0)$, so setting $z = (N/h^2)^{1/5}\exp(-\frac{2}{5}(H(\delta^*) + \delta^*\ln 2)R_0)$ balances giants and babies at $T_0\exp(-\gamma^* R_0 + o(R_0))$. At $h = N^{-1/18}\exp(\kappa S/\ln S)$, $\ln T_0 = \frac{1}{6}S + \frac{3\kappa}{5}\frac{S}{\ln S} + O(1)$ while $\gamma^* R_0 = (\frac{\gamma^*}{6} + o(1))\frac{S}{\ln S}$, so $\kappa < \frac{5}{18}\gamma^*$ leaves a strict negative margin absorbing all $\poly(S)$ overhead.
+\end{proof}
+
+\section{Exact Optimality Barriers}\label{sec:barriers}
+
+Why does the signed covering code win in the ordinary region while the shared $3/4$-mask remains optimal in the all-input transition region? And can either non-product masks or intermediate local mask densities $\rho \in (1/2, 3/4)$ break through? We prove that both avenues are sharply obstructed.
+
+\begin{theorem}[Exact Tightness and Boundary-Optimality Barriers]\label{thm:barriers}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{One-Translation Union-Mask Lower Bound (Lean: \texttt{one\_translation\_union\_lower\_bound}):} Let $G_1,\dots,G_r$ be finite abelian groups, and for each $i$ let $S_{i,0}, S_{i,1} \subseteq G_i$ satisfy $|S_{i,b}| \ge k_i$ and $|(S_{i,0} + t_0) \cup (S_{i,1} + t_1)| \ge u_i$ for all $t_0, t_1 \in G_i$, with $u_i \le 2k_i$. If $U \subseteq \prod_{i=1}^r G_i$ contains at least one translate $\bigl(\prod_{i=1}^r S_{i,\sigma_i}\bigr) + \tau(\sigma)$ for every sign vector $\sigma \in \{0,1\}^r$ (with arbitrary signature-dependent shift $\tau(\sigma)$), then
+  \[
+    |U| \ge \prod_{i=1}^r u_i.
+  \]
+  For quadratic images modulo odd primes $l_i$, Lemma~\ref{lem:char-sum} forces $u_i = \frac{3}{4}l_i + O(1)$, so no non-product mask or joint shift schedule can beat density $(3/4 + O(1/S))^r$ with one translate per signature.
+  \item \textbf{Intermediate Mask-Density Boundary Optimality (Lean: \texttt{intermediate\_density\_boundary}):} Suppose each center uses a local mask $M_l \supseteq S_+^{(l)}$ of intermediate density $\rho \in [1/2, 3/4]$ on $\F_l$ (covering $S_+^{(l)}$ with $1$ shift and a fraction at most $2\rho - 1/2 + O(1/l)$ of $S_-^{(l)}$ per shift by Lemma~\ref{lem:char-sum}), yielding baby saving $b(\rho,\delta) = H(\delta) - \ln(2\rho)$ and giant blowup $g(\rho,\delta) = -\delta\ln(2\rho - 1/2)$. Then for every balancing exponent $k \ge 1$, every $\rho \in [1/2, 3/4]$, and every $\delta \in (0, 1)$,
+  \begin{equation}\label{eq:boundary-opt}
+    H(\delta) - \ln(2\rho) + k\delta\ln(2\rho - 1/2) \le \max\!\bigl(\ln(4/3),\; \ln(1 + 2^{-k})\bigr).
+  \end{equation}
+  In particular, for the ordinary region ($k = 3/2$) we have $\ln(1 + 2^{-3/2}) > \ln(4/3)$ (so $\rho = 1/2$ is uniquely optimal), whereas for the transition curvature regime ($k = 2$) we have $\ln(4/3) > \ln(1 + 2^{-2}) = \ln(5/4)$ (so $\rho = 3/4$ is uniquely optimal).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), proceed by induction on $r$. For $r+1$, split the covered union into $S_0$ (boxes with $\sigma_{r+1} = 0$) and $S_1$ ($\sigma_{r+1} = 1$), with projections $P_0, P_1$ onto the first $r$ coordinates. By induction, $|P_0|, |P_1| \ge M := \prod_{i=1}^r u_i$. Over $P_0\setminus P_1$ and $P_1\setminus P_0$ every fiber has size $\ge k_{r+1}$, and over $P_0\cap P_1$ every combined fiber has size $\ge u_{r+1}$. With $A = |P_0|, B = |P_1|, I = |P_0\cap P_1| \le \min(A,B)$ and $u_{r+1} \le 2k_{r+1}$,
+\begin{align*}
+  |S_0 \cup S_1|
+    &\ge k_{r+1}(A - I) + k_{r+1}(B - I) + u_{r+1} I \\
+    &= k_{r+1}(A+B) - (2k_{r+1} - u_{r+1})I \\
+    &\ge k_{r+1}\max(A,B) + (u_{r+1}-k_{r+1})\min(A,B) \ge u_{r+1} M.
+\end{align*}
+
+For (2), set $x := 2\rho \in [1, 3/2]$ and $a := (x - 1/2)^k > 0$. By Gibbs' inequality (Lemma~\ref{lem:gibbs} with $a$ in place of $2^{-k}$),
+\[
+  H(\delta) + k\delta\ln(x - 1/2) \le \ln(1 + a),
+\]
+so the left-hand side of~\eqref{eq:boundary-opt} is at most $\ln((1+a)/x)$. Write $x = (1-\lambda)\cdot 1 + \lambda\cdot\frac{3}{2}$ with $\lambda = 2(x-1) \in [0,1]$, so $x - 1/2 = (1-\lambda)\cdot\frac{1}{2} + \lambda\cdot 1$. Because $t \mapsto t^k$ is convex on $[0,\infty)$ for $k \ge 1$,
+\[
+  1 + a = 1 + (x - 1/2)^k \le (1-\lambda)(1 + 2^{-k}) + \lambda\cdot 2 = (1-\lambda)(1 + 2^{-k})\cdot 1 + \lambda\cdot\frac{4}{3}\cdot\frac{3}{2} \le M x,
+\]
+where $M := \max(4/3, 1 + 2^{-k})$. Dividing by $x$ and taking logarithms gives~\eqref{eq:boundary-opt}.
+\end{proof}
+
+\begin{lemma}[Gibbs Entropy Tradeoff; Lean: \texttt{entropy\_tradeoff\_le}, \texttt{entropy\_tradeoff\_eq}]\label{lem:gibbs}
+For all $k \in \R$ and $\delta \in (0,1)$, $H(\delta) - k\delta\ln 2 \le \ln(1 + 2^{-k})$, with equality at $\delta = 2^{-k}/(1 + 2^{-k})$.
+\end{lemma}
+
+\begin{proof}
+Set $p = 2^{-k}/(1+2^{-k})$ and $q = 1/(1+2^{-k})$ ($p+q=1$). By $\ln u \le u - 1$,
+\[
+  H(\delta) - k\delta\ln 2 - \ln(1+2^{-k}) = \delta\ln\frac{p}{\delta} + (1-\delta)\ln\frac{q}{1-\delta} \le (p-\delta) + (q - (1-\delta)) = 0. \qedhere
+\]
+\end{proof}
+
+\section{Formal Verification in Lean~4}\label{sec:lean}
+
+Every algebraic, number-theoretic, combinatorial, and real-analytic core lemma in this paper has been formally verified in Lean~4 (\texttt{v4.35.0}) using Mathlib, with zero \texttt{sorry} placeholders and no custom axioms (only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, audited in \texttt{AuditAxioms.lean}). The complete Lean~4 sources and build configuration are archived at
+\begin{center}
+  \url{https://github.com/gribeiro/deterministic-factoring-lean}~\cite{RibeiroLean2026}.
+\end{center}
+Table~\ref{tab:lean} indexes the verified declarations across \texttt{FactoringCore.lean} and \texttt{MaskOptimality.lean}. Standard analytic number theory estimates (PNT, Chebyshev bounds) and classical polynomial-time primitives (AKS, Pollard--Strassen, Harvey--van der Hoeven fast multiplication) remain cited from the literature.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean~4 File & Declaration Name(s) \\
+\midrule
+Lemma~\ref{lem:semiprime} (Prefix $\Rightarrow$ Semiprime) & \texttt{FactoringCore.lean} & \texttt{semiprime\_after\_prefix} \\
+Lemma~\ref{lem:lcm-order} (Abelian $\lcm$ order) & \texttt{FactoringCore.lean} & \texttt{exists\_orderOf\_lcm} \\
+Lemma~\ref{lem:coprime-proj} (Coprime wheel projection) & \texttt{FactoringCore.lean} & \texttt{coprime\_wheels\_projected\_order} \\
+Lemma~\ref{lem:fermat} (Fermat trace identity) & \texttt{FactoringCore.lean} & \texttt{fermat\_trace\_zpow\_eq} \\
+Lemma~\ref{lem:quad-exp} (Quadratic expansion mod $m^2l$) & \texttt{FactoringCore.lean} & \texttt{quadratic\_image\_expansion} \\
+Theorem~\ref{thm:exact-d} (Exact-$d$ CRT multiplicity) & \texttt{FactoringCore.lean} & \texttt{exact\_d\_class\_multiplicity} \\
+Lemma~\ref{lem:slab} (Slab width \& $a \neq 0$) & \texttt{FactoringCore.lean} & \texttt{slab\_trace\_width\_bound}, \\
+ & & \texttt{nonzero\_a\_above\_threshold} \\
+Lemma~\ref{lem:char-sum} (Character shift sum) & \texttt{MaskOptimality.lean} & \texttt{quadratic\_char\_shift\_sum} \\
+Theorem~\ref{thm:barriers}(1) (One-translation bound) & \texttt{MaskOptimality.lean} & \texttt{one\_translation\_union\_lower\_bound} \\
+Lemma~\ref{lem:gibbs} (Gibbs entropy optimum) & \texttt{MaskOptimality.lean} & \texttt{entropy\_tradeoff\_le}, \\
+ & & \texttt{entropy\_tradeoff\_eq} \\
+Theorem~\ref{thm:barriers}(2) (Density boundary) & \texttt{MaskOptimality.lean} & \texttt{intermediate\_density\_boundary} \\
+Theorems~\ref{thm:main-all} \& \ref{thm:balanced} (Constants) & \texttt{MaskOptimality.lean} & \texttt{all\_input\_doubles\_stanica}, \\
+ & & \texttt{ordinary\_exceeds\_four\_point\_two\_stanica} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of machine-checked Lean~4 declarations (Lean \texttt{v4.35.0} + Mathlib, zero \texttt{sorry}).}
+\label{tab:lean}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{AKS2004} M.~Agrawal, N.~Kayal, and N.~Saxena, \emph{PRIMES is in P}, Ann.\ of Math.\ \textbf{160} (2004), 781--793.
+\bibitem{BachShallit1996} E.~Bach and J.~Shallit, \emph{Algorithmic Number Theory, Vol.~1: Efficient Algorithms}, MIT Press, 1996.
+\bibitem{Harvey2021} D.~Harvey, \emph{An exponent one-fifth algorithm for deterministic integer factorisation}, Math.\ Comp.\ \textbf{90} (2021), 2937--2950.
+\bibitem{HarveyHittmeir2022} D.~Harvey and M.~Hittmeir, \emph{A log-log speedup for exponent one-fifth deterministic integer factorisation}, Math.\ Comp.\ \textbf{91} (2022), 1367--1379.
+\bibitem{HarveyVanDerHoeven2021} D.~Harvey and J.~van der Hoeven, \emph{Integer multiplication in time $O(n\log n)$}, Ann.\ of Math.\ \textbf{193} (2021), 563--617.
+\bibitem{Hittmeir2021} M.~Hittmeir, \emph{A time-space tradeoff for Lehman's deterministic integer factorization method}, Math.\ Comp.\ \textbf{90} (2021), 1999--2010.
+\bibitem{Pollard1974} J.~M.~Pollard, \emph{Theorems on factorization and primality testing}, Proc.\ Cambridge Philos.\ Soc.\ \textbf{76} (1974), 521--528.
+\bibitem{RibeiroLean2026} G.~Ribeiro, \emph{Lean~4 Formalization for Quadratic-Image Sieving and Covering-Code Batching in Deterministic Integer Factorization}, GitHub repository, \url{https://github.com/gribeiro/deterministic-factoring-lean}, 2026.
+\bibitem{Stanica2026} P.~St\u{a}nic\u{a}, \emph{Improved deterministic integer factorization by quadratic-image sieving}, \texttt{arXiv:2611.06580}, November 2026.
+\bibitem{Strassen1977} V.~Strassen, \emph{Einige Resultate \"uber Berechnungskomplexit\"at}, Jber.\ Deutsch.\ Math.-Verein.\ \textbf{78} (1976/77), 1--8.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,21 @@
+import FactoringCore
+import MaskOptimality
+
+#print axioms DeterministicFactoring.semiprime_after_prefix
+#print axioms DeterministicFactoring.orderOf_mul_of_coprime
+#print axioms DeterministicFactoring.exists_orderOf_lcm
+#print axioms DeterministicFactoring.coprime_wheels_projected_order
+#print axioms DeterministicFactoring.fermat_trace_zpow_eq
+#print axioms DeterministicFactoring.quadratic_image_expansion
+#print axioms DeterministicFactoring.exact_d_class_multiplicity
+#print axioms DeterministicFactoring.slab_trace_width_bound
+#print axioms DeterministicFactoring.nonzero_a_above_threshold
+#print axioms DeterministicFactoring.quadratic_char_shift_sum
+#print axioms DeterministicFactoring.one_translation_union_lower_bound
+#print axioms DeterministicFactoring.entropy_tradeoff_le
+#print axioms DeterministicFactoring.entropy_tradeoff_eq
+#print axioms DeterministicFactoring.intermediate_density_boundary
+#print axioms DeterministicFactoring.ordinary_signed_beats_union
+#print axioms DeterministicFactoring.transition_union_beats_signed
+#print axioms DeterministicFactoring.all_input_doubles_stanica
+#print axioms DeterministicFactoring.ordinary_exceeds_four_point_two_stanica
