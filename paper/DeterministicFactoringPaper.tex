@@ -146,7 +146,7 @@ $(p-1) \mid (aN + b - (aq + bp))$, so $g^{aq + bp} \equiv g^{aN + b} \pmod p$.
 Thus, if a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$ contains the normalized trace index $j^*$ of a giant $v_i = g^{aN + b - \mathrm{start}_i} \bmod N$ (so $aq + bp = \mathrm{start}_i + m^2 j^*$), then $v_i \equiv \alpha^{j^*} \pmod p$.
 
 \begin{proposition}[Deterministic Single-Base Collision Resolution]\label{prop:collision}
-Given $\alpha = g^{m^2} \bmod N$ with $\ord_N(\alpha) > K_{\max}$, a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$, and $G$ giants $v_1,\dots,v_G$ with nonzero coefficient pairs $(a_i,b_i)$, integer starts $\mathrm{start}_i$, and $v_i=g^{a_iN+b_i-\mathrm{start}_i}\bmod N$ (all input integers have $\poly(S)$ bits), in $O((B+G)\poly(S))$ deterministic bit operations we either find a nontrivial factor of $N$ or certify that no row represents an exact factor trace: there are no $i$, $j\in\mathcal J$ and proper divisor $d$ of $N$ with $a_i(N/d)+b_i d=\mathrm{start}_i+m^2j$.
+Given $\alpha = g^{m^2} \bmod N$ with $\ord_N(\alpha) > K_{\max}$, a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$, and $G$ giants $v_1,\dots,v_G$ with nonzero coefficient pairs $(a_i,b_i)$, integer starts $\mathrm{start}_i$, and $v_i=g^{a_iN+b_i-\mathrm{start}_i}\bmod N$ (all input integers have $\poly(S)$ bits), in $O((B+G)\poly(S))$ deterministic bit operations we either find a nontrivial factor of $N$ or certify that no row represents an exact factor trace: there are no $i$, $j\in\mathcal J$ and divisor $d\mid N$ satisfying $1<d<N$ with $a_i(N/d)+b_i d=\mathrm{start}_i+m^2j$.
 \end{proposition}
 
 \begin{proof}
@@ -314,7 +314,15 @@ Let $\delta^* := (1 + 2^{3/2})^{-1} \approx 0.261204$ and $\gamma^* := \frac{2}{
 \end{theorem}
 
 \begin{proof}
-For (1), first test for squares via integer square root and test candidate wheel and base primes for coprimality with $N$ in $\poly(S)$ time (any hit factors $N$ immediately). At a possible equality $p = 2\sqrt{N/z_{\mathrm{signed}}}$, test the single integer endpoint by division. Since $(2\sqrt{N/z_{\mathrm{signed}}})^3 = 8 N^{6/5}\exp(O(R)) > N$ for all sufficiently large $N$, Lemma~\ref{lem:semiprime} automatically implies that any remaining composite $N$ is a distinct odd semiprime $N = pq$ with $2\sqrt{N/z_{\mathrm{signed}}} < p < \sqrt{N} < q$. The signed wheel cap and prime-product rounding give $m/\sqrt{z_{\mathrm{signed}}}=N^{1/10+o(1)}$ and $r=(1+o(1))R$. With $m_0=\lceil z_{\mathrm{signed}}/m\rceil$, balancing $G_{\mathrm{tot}} = z\exp(\delta\ln(2)R + o(R))$ against $B_{\mathrm{tot}} = (\sqrt{N}/z^{3/2})\exp(-H(\delta)R + o(R))$ at $z = z_{\mathrm{signed}}$ gives $z^{5/2} = \sqrt{N}\exp(-(H(\delta) + \delta\ln 2)R)$ and common cost
+For (1), first test for squares via integer square root and test candidate wheel and base primes for coprimality with $N$ in $\poly(S)$ time (any hit factors $N$ immediately).
+
+To initialize the first slab with integer arithmetic, compute a certified dyadic enclosure $[u,v]$ of $z_{\mathrm{signed}}$ of width less than one and set $Z=\lceil v\rceil$. Then $z_{\mathrm{signed}}\le Z<z_{\mathrm{signed}}+2$. For sufficiently large $N$, the formula for $\ln z_{\mathrm{signed}}$ uses elementary functions on positive arguments with $\ln S\ge1$; evaluating it and then exponentiating by outward-rounded interval arithmetic takes $\poly(S)$ bit operations. Indeed $O(S)$ bits of absolute precision in the logarithm suffice since $z_{\mathrm{signed}}\le N^{1/5}$. Use $Z$ as the slab parameter and compute
+\[
+ b_0=\left\lfloor\sqrt{\left\lfloor 4N/Z\right\rfloor}\right\rfloor .
+\]
+The promise gives $p\ge 2\sqrt{N/z_{\mathrm{signed}}}\ge 2\sqrt{N/Z}\ge b_0$. Test $b_0$ by division if $1<b_0<N$, then start the slabs at $b_0+1>2\sqrt{N/Z}$. Every remaining candidate is covered, including when the original threshold is integral. Since $b_0^3>N$ for sufficiently large $N$, Lemma~\ref{lem:semiprime} with $X=b_0$ implies that any remaining composite is a distinct odd semiprime. Bounded inputs are handled by trial division.
+
+The signed wheel cap and prime-product rounding give $m/\sqrt Z=N^{1/10+o(1)}$ and $r=(1+o(1))R$. With $m_0=\lceil Z/m\rceil$ the effective slab parameter $mm_0\ge Z$ preserves the strict starting threshold. Both rounding steps preserve the asymptotic estimates since $Z/z_{\mathrm{signed}}=1+o(1)$ and $m=o(Z)$. Before rounding, balancing $G_{\mathrm{tot}} = z\exp(\delta\ln(2)R + o(R))$ against $B_{\mathrm{tot}} = (\sqrt{N}/z^{3/2})\exp(-H(\delta)R + o(R))$ at $z = z_{\mathrm{signed}}$ gives $z^{5/2} = \sqrt{N}\exp(-(H(\delta) + \delta\ln 2)R)$ and common cost
 \[
   N^{1/5}\exp\!\left(-\left(\frac{2}{5}H(\delta) - \frac{3}{5}\delta\ln 2\right)R + o(R)\right).
 \]
