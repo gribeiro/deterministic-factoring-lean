@@ -101,7 +101,7 @@ Since $E = N^{o(1)}$, we have $X^3 = N^{6/5}E^{-6/5} > N$ for all sufficiently l
 
 \subsection*{Six Coprime Wheels and Single Large-Order Scalar Base}
 
-We construct six pairwise coprime squarefree wheels $m^{(1)}, \dots, m^{(6)}$ by multiplying consecutive primes starting at $\lceil S\rceil$, stopping each wheel just before its product exceeds a target cap $M_{\mathrm{cap}} \le N^{1/5}$. By the Prime Number Theorem, $\sum_{S \le l \le 10S} \ln l = (9 + o(1))S \gg 6\ln M_{\mathrm{cap}}$, so all six wheels lie inside $[S, 10S]$, each has $r = (1+o(1))\frac{\ln M_{\mathrm{cap}}}{\ln S}$ prime factors, and $m^{(j)} = M_{\mathrm{cap}}\cdot S^{-O(1)}$.
+We construct six pairwise coprime squarefree wheels $m^{(1)}, \dots, m^{(6)}$ by multiplying consecutive primes starting at $\lceil S\rceil$, stopping each wheel just before its product exceeds a target cap $M_{\mathrm{cap}} \le N^{1/5}$. By the Prime Number Theorem, $\sum_{S \le l \le 10S} \ln l = (9 + o(1))S \gg 6\ln M_{\mathrm{cap}}$, so all prime factors of the six wheels lie inside $[S, 10S]$, each has $r = (1+o(1))\frac{\ln M_{\mathrm{cap}}}{\ln S}$ prime factors, and $m^{(j)} = M_{\mathrm{cap}}\cdot S^{-O(1)}$.
 
 \begin{lemma}[Abelian Order Combination; Lean: \texttt{exists\_\allowbreak{}orderOf\_\allowbreak{}lcm}]\label{lem:lcm-order}
 In any finite commutative group $G$, for any $a, b \in G$ there exist $u, v \in \N$ such that $\ord(a^u b^v) = \lcm(\ord(a), \ord(b))$.
@@ -146,7 +146,7 @@ $(p-1) \mid (aN + b - (aq + bp))$, so $g^{aq + bp} \equiv g^{aN + b} \pmod p$.
 Thus, if a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$ contains the normalized trace index $j^*$ of a giant $v_i = g^{aN + b - \mathrm{start}_i} \bmod N$ (so $aq + bp = \mathrm{start}_i + m^2 j^*$), then $v_i \equiv \alpha^{j^*} \pmod p$.
 
 \begin{proposition}[Deterministic Single-Base Collision Resolution]\label{prop:collision}
-Given $\alpha = g^{m^2} \bmod N$ with $\ord_N(\alpha) > K_{\max}$, a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$, and $G$ giants $v_1,\dots,v_G$ with nonzero coefficient pairs $(a_i,b_i)$, integer starts $\mathrm{start}_i$, and $v_i=g^{a_iN+b_i-\mathrm{start}_i}\bmod N$ (all input integers have $\poly(S)$ bits), in $O((B+G)\poly(S))$ deterministic bit operations we either find a nontrivial factor of $N$ or certify that no row represents an exact factor trace: there are no $i$, $j\in\mathcal J$ and divisor $d\mid N$ satisfying $1<d<N$ with $a_i(N/d)+b_i d=\mathrm{start}_i+m^2j$.
+Let $N=pq$ with $p<q$ distinct odd primes, and let $g$ be a unit modulo $N$. Given $\alpha = g^{m^2} \bmod N$ with $\ord_N(\alpha) > K_{\max}$, a baby set $\mathcal{J} \subseteq [0, K_{\max})$ of size $B$, and $G$ giants $v_1,\dots,v_G$ with nonzero coefficient pairs $(a_i,b_i)$, integer starts $\mathrm{start}_i$, and $v_i=g^{a_iN+b_i-\mathrm{start}_i}\bmod N$ (all input integers have $\poly(S)$ bits), in $O((B+G)\poly(S))$ deterministic bit operations we either find a nontrivial factor of $N$ or certify that no row represents an exact factor trace: there are no $i$, $j\in\mathcal J$ and divisor $d\mid N$ satisfying $1<d<N$ with $a_i(N/d)+b_i d=\mathrm{start}_i+m^2j$.
 \end{proposition}
 
 \begin{proof}
@@ -254,7 +254,7 @@ Let $m = \prod_{l\in P} l$ have $r=\Theta(S/\ln S)$ primes in $[S,10S]$ with $m/
 \end{lemma}
 
 \begin{proof}
-For (1), on a block of period $M_B \le (10S)^{\sqrt{r}}$ and mask density $\delta_B = \prod_{l\in B}\rho_l$, each greedy shift covers at least a $\delta_B$ fraction of uncovered tuples, yielding at most $(2 + \ln M_B)/\delta_B$ shifts per block. Across $O(\sqrt{r})$ blocks, the product of $(2+\ln M_B)$ factors is $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$, and there are at most $(r+1)^{1+\sqrt{r}} = \exp(O(\sqrt{r}\ln r))$ distinct blocks in total, each built on a universe of size $\le (10S)^{\sqrt{r}}$.
+For (1), on a block of period $M_B \le (10S)^{\sqrt{r}}$ and mask density $\delta_B = \prod_{l\in B}\rho_l$, each greedy shift covers at least a $\delta_B$ fraction of uncovered tuples, yielding at most $(2 + \ln M_B)/\delta_B$ shifts per block. Across $O(\sqrt{r})$ blocks, the product of $(2+\ln M_B)$ factors is $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$, and there are at most $(r+1)^{1+\sqrt{r}} = \exp(O(\sqrt{r}\ln r))$ distinct blocks in total, with each block of size at most $\sqrt r$. A template is indexed by its block, together with its local signs for signed masks (at most $2^{|B|}$ choices). To construct it, scan all $M_B$ shifts and score each on at most $M_B$ uncovered tuples; choose the first maximizing shift. At most $M_B$ rounds suffice, so the bit work per template is $\mathrm{poly}(M_B,\ln m)$. Multiplying by the number of templates gives $\exp(O(\sqrt{r}\,\ln S))$ total preprocessing; $\sqrt{r}\ln S=o(r)$ since $r=\Theta(S/\ln S)$. The empty exceptional set uses one unshifted row.
 
 For (2), set $t := \lceil r / \sqrt{\ln S}\rceil$. Classes with $\omega(d) < t$ each generate at most $(2+o(1))^t \exp(o(r)) = \exp(o(r))$ rows, totaling at most $m\exp(o(r))$. Every divisor $d \mid m$ with $\omega(d) \ge t$ satisfies $d \ge S^t = \exp(\Omega(r\sqrt{\ln S}))$. Charging the supremum $\exp(O(r))$ rows per class and summing~\eqref{eq:exact-d} over all $\le 2^r$ divisors $d \mid m$ with $\omega(d) \ge t$ gives at most
 \[
@@ -291,7 +291,9 @@ In the ordinary region, every good prime $l \mid m$ produces a pure sign set $S_
 
 For each center $c \in \{\pm 1\}^r$, build a dedicated baby table using the pure sign mask $S_{c_l}^{(l)}$ at each $l\mid m$ (density $2^{-r+o(r)}$). Any patch whose sign vector $s$ lies at Hamming distance $\le t$ from $c$ has at most $t$ mismatches after assigning arbitrary signs to the $e$ exceptional coordinates. At every matching nonexceptional coordinate one shift suffices. By Lemma~\ref{lem:slab-rows}(1), the block-factored conditional-expectation cover covers the $t + e$ mismatched/exceptional coordinates using $2^{t+e}\exp(o(r))$ translated rows.
 
-To construct the center map in polynomial setup time (avoiding a $2^r$-entry owner array), partition the $r$ coordinates into blocks of width $w = \lfloor\log_2 r\rfloor$ (plus a short tail), build greedy local Hamming covers of radius $\approx \delta w$ per block in $O(w 4^w) = \poly(r)$ operations, and take their Cartesian product. With $V(w, j) = \sum_{i\le j}\binom{w}{i}$, each greedy block cover uses at most $(2 + w\ln 2) 2^w / V(w, j)$ centers, so the total number of centers is
+For fixed $0<\delta<1/2$, put $w=\max(1,\lfloor\log_2 r\rfloor)$, $n=\lfloor r/w\rfloor$, $b=r-nw$, and $j=\lfloor\delta w\rfloor$. For each of the $n$ full blocks use the same greedy radius-$j$ cover of $\{0,1\}^w$, recording the first covering center for every word. Exhaustively scoring all centers on the uncovered words at each step takes $\mathrm{poly}(2^w,w)=\mathrm{poly}(r)$ setup time. On the $b$ tail bits use the word itself as center. The product assignment has radius $nj\le\lfloor\delta r\rfloor$ and its tail contributes $2^b\le 2^w$ centers.
+
+Writing $V(w,j)=\sum_{i=0}^j\binom wi$, averaging over translations gives a greedy cover of at most $(2+w\ln 2)2^w/V(w,j)$ centers per full block. For fixed $\delta$, Stirling's estimate gives $\ln V(w,j)\ge\ln\binom wj=wH(j/w)-O(\ln w)=wH(\delta)-O_\delta(\ln w)$, since $|j/w-\delta|<1/w$ and $H'$ is bounded near $\delta$. Thus the logarithmic overhead, including the tail, is $O_\delta(n\ln(w+1)+w)=o(r)$ and
 \[
   C_{\mathrm{ctr}} \le \exp\!\bigl(r(\ln 2 - H(\delta)) + o(r)\bigr), \qquad H(\delta) := -\delta\ln\delta - (1-\delta)\ln(1-\delta).
 \]
@@ -300,6 +302,8 @@ Summing the baby table sizes $O((K+m)2^{-r+o(r)})$ across all $C_{\mathrm{ctr}}$
   B_{\mathrm{tot}} = O\!\left((K + m)\exp(-H(\delta)r + o(r))\right).
 \]
 By Lemma~\ref{lem:slab-rows}(2), the rare classes with $\omega(d) \ge r/\sqrt{\ln S}$ remain $o(m)$ even under the $2^r$ worst-case factor, so total giant work across all slabs is $G_{\mathrm{tot}} = z\exp(\delta\ln(2)\,r + o(r))$.
+
+For each patch concatenate its full-block owner labels and its tail bits to obtain one center $c$; attach this $r$-bit label to every translated giant emitted for the patch. Deterministically merge-sort the records by label, keeping the coefficients and start with each giant. With $\mathrm{poly}(S)$ bits per record and $\log(2+G_{\mathrm{tot}})=O(S)$, routing takes $O(G_{\mathrm{tot}}\mathrm{poly}(S))$ bit operations, including block lookups. For each nonempty bucket build its center's baby table once and apply Proposition~\ref{prop:collision} to just its giants. Every patch belongs to one bucket, every covered trace uses that bucket's mask, and summing the collision costs charges each emitted giant once.
 
 \begin{theorem}[Covering-Code Batching for Balanced / Ordinary Factors]\label{thm:balanced}
 Let $\delta^* := (1 + 2^{3/2})^{-1} \approx 0.261204$ and $\gamma^* := \frac{2}{5}\ln(1 + 2^{-3/2}) \approx 0.121093$.
@@ -384,10 +388,10 @@ For (1), proceed by induction on $r$. For $r+1$, split the covered union into $S
   |S_0 \cup S_1|
     &\ge k_{r+1}(A - I) + k_{r+1}(B - I) + u_{r+1} I \\
     &= k_{r+1}(A+B) - (2k_{r+1} - u_{r+1})I \\
-    &\ge k_{r+1}\max(A,B) + (u_{r+1}-k_{r+1})\min(A,B) \ge u_{r+1} M.
+    &\ge k_{r+1}|A-B| + u_{r+1}\min(A,B) \ge u_{r+1} M.
 \end{align*}
 
-For (2), set $x := 2\rho \in [1, 3/2]$ and $a := (x - 1/2)^k > 0$. By Gibbs' inequality (Lemma~\ref{lem:gibbs} with $a$ in place of $2^{-k}$),
+The last step uses $\min(A,B)\ge M$ and the nonnegativity of $k_{r+1},u_{r+1}$, so it also covers $u_{r+1}<k_{r+1}$. For (2), set $x := 2\rho \in [1, 3/2]$ and $a := (x - 1/2)^k > 0$. By Gibbs' inequality (Lemma~\ref{lem:gibbs} with $a$ in place of $2^{-k}$),
 \[
   H(\delta) + k\delta\ln(x - 1/2) \le \ln(1 + a),
 \]
