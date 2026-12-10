@@ -248,13 +248,13 @@ For fixed $d \mid m$, every admissible pair $(a,b)$ with $1 \le a \le A$, $|b - 
 \begin{lemma}[Block-Factored Exceptional Covers and Slab Row Count]\label{lem:slab-rows}
 Let $m = \prod_{l\in P} l$ have $r=\Theta(S/\ln S)$ primes in $[S,10S]$ with $m/\sqrt z\ge N^\epsilon$ for some fixed $\epsilon>0$ and $A \le 2\sqrt{z}$. Suppose a local mask of density $\rho_l \ge 1/2 - O(1/S)$ is used at each prime $l\in P$, so that covering an exceptional coordinate costs at most $\rho_l^{-1} \le 2 + o(1)$ in density. Then:
 \begin{enumerate}
-  \item Partitioning any set of $e \le r$ exceptional primes into blocks of size $\max(1, \lfloor\sqrt{e}\rfloor)$ and computing greedy translation covers per block builds all required exceptional cover templates across all subsets of $P$ in $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$ total time, using at most $(1/\prod_{l\mid d}\rho_l)\exp(o(r))$ translated rows for a patch with exceptional divisor $d$.
+  \item Partitioning any set of $e \le r$ exceptional primes into blocks of size $\max(1, \lfloor\sqrt{e}\rfloor)$ and computing greedy translation covers per block builds all required exceptional cover templates across all subsets of $P$ in $\exp(O(\sqrt{r}\cdot\ln S)) = \exp(o(r))$ total time, using at most $(1/\prod_{l\mid d}\rho_l)\exp(o(r))$ translated rows for a patch with exceptional divisor $d$.
   \item Across any single ordinary slab $x > 2\sqrt{N/z}$, the total number of translated giant rows over all unit classes $\sigma \bmod m$ is at most $m\exp(o(r))$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-For (1), on a block of period $M_B \le (10S)^{\sqrt{r}}$ and mask density $\delta_B = \prod_{l\in B}\rho_l$, each greedy shift covers at least a $\delta_B$ fraction of uncovered tuples, yielding at most $(2 + \ln M_B)/\delta_B$ shifts per block. Across $O(\sqrt{r})$ blocks, the product of $(2+\ln M_B)$ factors is $\exp(O(\sqrt{r}\ln S)) = \exp(o(r))$, and there are at most $(r+1)^{1+\sqrt{r}} = \exp(O(\sqrt{r}\ln r))$ distinct blocks in total, with each block of size at most $\sqrt r$. A template is indexed by its block, together with its local signs for signed masks (at most $2^{|B|}$ choices). To construct it, scan all $M_B$ shifts and score each on at most $M_B$ uncovered tuples; choose the first maximizing shift. At most $M_B$ rounds suffice, so the bit work per template is $\mathrm{poly}(M_B,\ln m)$. Multiplying by the number of templates gives $\exp(O(\sqrt{r}\,\ln S))$ total preprocessing; $\sqrt{r}\ln S=o(r)$ since $r=\Theta(S/\ln S)$. The empty exceptional set uses one unshifted row.
+For (1), on a block of period $M_B \le (10S)^{\sqrt{r}}$ and mask density $\delta_B = \prod_{l\in B}\rho_l$, each greedy shift covers at least a $\delta_B$ fraction of uncovered tuples, yielding at most $(2 + \ln M_B)/\delta_B$ shifts per block. Across $O(\sqrt{r})$ blocks, the product of $(2+\ln M_B)$ factors is $\exp(O(\sqrt{r}\cdot\ln S)) = \exp(o(r))$, and there are at most $(r+1)^{1+\sqrt{r}} = \exp(O(\sqrt{r}\,\ln r))$ distinct blocks in total, with each block of size at most $\sqrt r$. A template is indexed by its block, together with its local signs for signed masks (at most $2^{|B|}$ choices). To construct it, scan all $M_B$ shifts and score each on at most $M_B$ uncovered tuples; choose the first maximizing shift. At most $M_B$ rounds suffice, so the bit work per template is $\mathrm{poly}(M_B,\ln m)$. Multiplying by the number of templates gives $\exp(O(\sqrt{r}\cdot\ln S))$ total preprocessing; $\sqrt{r}\cdot\ln S=o(r)$ since $r=\Theta(S/\ln S)$. The empty exceptional set uses one unshifted row.
 
 For (2), set $t := \lceil r / \sqrt{\ln S}\rceil$. Classes with $\omega(d) < t$ each generate at most $(2+o(1))^t \exp(o(r)) = \exp(o(r))$ rows, totaling at most $m\exp(o(r))$. Every divisor $d \mid m$ with $\omega(d) \ge t$ satisfies $d \ge S^t = \exp(\Omega(r\sqrt{\ln S}))$. Charging the supremum $\exp(O(r))$ rows per class and summing~\eqref{eq:exact-d} over all $\le 2^r$ divisors $d \mid m$ with $\omega(d) \ge t$ gives at most
 \[
@@ -390,8 +390,9 @@ For (1), proceed by induction on $r$. For $r+1$, split the covered union into $S
     &= k_{r+1}(A+B) - (2k_{r+1} - u_{r+1})I \\
     &\ge k_{r+1}|A-B| + u_{r+1}\min(A,B) \ge u_{r+1} M.
 \end{align*}
+The last step uses $\min(A,B)\ge M$ and the nonnegativity of $k_{r+1},u_{r+1}$, so it also covers $u_{r+1}<k_{r+1}$.
 
-The last step uses $\min(A,B)\ge M$ and the nonnegativity of $k_{r+1},u_{r+1}$, so it also covers $u_{r+1}<k_{r+1}$. For (2), set $x := 2\rho \in [1, 3/2]$ and $a := (x - 1/2)^k > 0$. By Gibbs' inequality (Lemma~\ref{lem:gibbs} with $a$ in place of $2^{-k}$),
+\smallskip\noindent For (2), set $x := 2\rho \in [1, 3/2]$ and $a := (x - 1/2)^k > 0$. By Gibbs' inequality (Lemma~\ref{lem:gibbs} with $a$ in place of $2^{-k}$),
 \[
   H(\delta) + k\delta\ln(x - 1/2) \le \ln(1 + a),
 \]
